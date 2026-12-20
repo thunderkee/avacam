@@ -4,6 +4,7 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { DEFAULT_SIZE, SLOTS, blockGeometry, buildModel, resolveColor } from './blocks.js';
 import { BASES } from './bases.js';
+import { loadModels } from './models.js';
 import { MIRROR_ROLE, NEUTRAL, ROLES, ROLE_LABEL, applyPose, previewPose, restPose } from './rig.js';
 import { edgesOf, extrudeFaces, fromGeometry, meshGeometry, prism, triangulate } from './meshkit.js';
 
@@ -255,6 +256,8 @@ const viewEl = $('view');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+// imported models are clipped at the waist (models.js)
+renderer.localClippingEnabled = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 viewEl.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -308,6 +311,10 @@ function setCam(name) {
     restPose(model);
     const target = name === 'face' && model.parts.head ? model.parts.head : model.root;
     const box = new THREE.Box3().setFromObject(target);
+    // an imported model's head is part of its mesh: frame the part its head bone carries
+    if (name === 'face') for (const m of model.faces) box.union(m.userData.headBox);
+    // nothing shows below the waist cut (an imported model's hanging hands are clipped there)
+    if (model.faces.length) box.min.y = Math.max(box.min.y, 0);
     if (!box.isEmpty()) {
       c = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
@@ -1238,7 +1245,7 @@ function renderPalette() {
 }
 
 // ---------- block tree (layers) ----------
-const SHAPE_LABEL = { group: 'Group', box: 'Box', rbox: 'Rounded', capsule: 'Capsule', sphere: 'Ball', cylinder: 'Tube', cone: 'Cone', torus: 'Ring', mesh: 'Mesh' };
+const SHAPE_LABEL = { group: 'Group', box: 'Box', rbox: 'Rounded', capsule: 'Capsule', sphere: 'Ball', cylinder: 'Tube', cone: 'Cone', torus: 'Ring', mesh: 'Mesh', model: 'Model' };
 const blockColor = (b) => (b.mat ? resolveColor(b.mat.color, def().palette) : null);
 
 /** the layers being dragged, and where they'd land ('before' | 'after' | 'inside') */
@@ -1475,6 +1482,7 @@ const SIZE_FIELDS = {
     ['tube', 'Tube'],
   ],
   mesh: [],
+  model: [],
 };
 
 function numberInput(value, step, onChange, key, full = false) {
@@ -1519,7 +1527,7 @@ function renderForm() {
   $('group-sel').disabled = !topLevel(selection).length;
   $('move-up').disabled = !single || indexIn(selected) === 0;
   $('move-down').disabled = !single || indexIn(selected) >= (getBlock(parentPath(selected))?.children?.length ?? 1) - 1;
-  $('edit-shape').disabled = !single || b.shape === 'group';
+  $('edit-shape').disabled = !single || b.shape === 'group' || b.shape === 'model';
   const section = (title) => {
     const h = document.createElement('div');
     h.className = 'form-title';
@@ -1666,7 +1674,7 @@ function renderForm() {
   const shape = document.createElement('select');
   for (const s of Object.keys(SHAPE_LABEL)) {
     // a mesh comes from Edit shape or Draw; it can't be picked from scratch
-    if (s === 'mesh' && b.shape !== 'mesh') continue;
+    if ((s === 'mesh' || s === 'model') && b.shape !== s) continue;
     shape.add(new Option(SHAPE_LABEL[s], s, false, s === b.shape));
   }
   shape.addEventListener('change', () => {
@@ -1687,7 +1695,8 @@ function renderForm() {
   row2('Shape', shape);
 
   // which part it follows: move it into the head or the body, staying where it is
-  if (b.role !== 'head' && b.role !== 'body') {
+  // (an imported model already follows the head and body through its skin)
+  if (b.role !== 'head' && b.role !== 'body' && b.shape !== 'model') {
     const follows = document.createElement('select');
     const now = attachedTo(path);
     const targets = [
@@ -2098,6 +2107,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('beforeunload', flushSave);
 
 // ---------- go ----------
+await loadModels();
 loadDraft();
 rebuildPreview();
 resize();

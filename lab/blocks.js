@@ -4,9 +4,11 @@
 //
 // Block: { shape, name?, size?, mat?: { kind, color, opacity?, double? }, p, r, s, role?, mesh?, children? }
 // A colour is a palette slot name ('skin', 'hair', ...) or a fixed 0xRRGGBB number.
+// A 'model' block is an imported character mesh ({ shape: 'model', src }), see models.js.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { meshGeometry } from './meshkit.js';
+import { modelData } from './models.js';
 
 /** palette slots a block can take its colour from, so recolouring a character is one edit */
 export const SLOTS = [
@@ -28,6 +30,7 @@ export const DEFAULT_SIZE = {
   cone: { radius: 0.03, height: 0.08, radialSegments: 16 },
   torus: { radius: 0.05, tube: 0.012, radialSegments: 10, tubularSegments: 32 },
   mesh: { bevel: 0, smooth: 0 },
+  model: {},
 };
 
 /** a tube with its top and bottom rims rounded off by `bevel` */
@@ -105,8 +108,24 @@ export function buildModel(bp, palette) {
     return mat;
   };
   const parts = {};
+  const skinned = [];
+  const shell = (b) => {
+    if (b.shape === 'group') return new THREE.Group();
+    if (b.shape === 'model') {
+      const d = modelData(b.src);
+      if (!d) return new THREE.Group();
+      const m = new THREE.SkinnedMesh(d.geometry, d.material);
+      m.userData.shared = true;
+      m.userData.face = d.face;
+      m.userData.src = b.src;
+      m.morphTargetInfluences = new Array(d.face.count).fill(0);
+      skinned.push(m);
+      return m;
+    }
+    return new THREE.Mesh(blockGeometry(b), material(b.mat));
+  };
   const make = (b, path) => {
-    const o = b.shape === 'group' ? new THREE.Group() : new THREE.Mesh(blockGeometry(b), material(b.mat));
+    const o = shell(b);
     o.position.fromArray(b.p);
     o.rotation.set(b.r[0], b.r[1], b.r[2]);
     o.scale.fromArray(b.s);
@@ -120,9 +139,30 @@ export function buildModel(bp, palette) {
   root.userData.path = 'r';
   root.userData.rest = { p: new THREE.Vector3(), r: new THREE.Euler(), s: new THREE.Vector3(1, 1, 1) };
   (bp.children ?? []).forEach((c, i) => root.add(make(c, `r/${i}`)));
+  // imported models: their four skin bones are the character's Body, Head and Arm groups. The bind pose
+  // is each group's position alone (rotations left out), so turning a group in the editor poses the mesh.
+  if (skinned.length) {
+    root.updateMatrixWorld(true);
+    const at = (o) => {
+      const p = new THREE.Vector3();
+      for (let q = o; q && q !== root; q = q.parent) p.add(q.userData.rest.p);
+      return new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).invert();
+    };
+    const body = parts.body ?? root;
+    const bones = [body, parts.head ?? body, parts.armL ?? body, parts.armR ?? body];
+    const skeleton = new THREE.Skeleton(bones, bones.map((o) => (o === root ? new THREE.Matrix4() : at(o))));
+    const toRoot = new THREE.Matrix4();
+    for (const m of skinned) {
+      // the block's own place under the character, so moving or scaling it still works
+      toRoot.identity();
+      for (let q = m; q && q !== root; q = q.parent) toRoot.premultiply(new THREE.Matrix4().compose(q.userData.rest.p, new THREE.Quaternion().setFromEuler(q.userData.rest.r), q.userData.rest.s));
+      m.bind(skeleton, toRoot.clone());
+      m.userData.headBox = modelData(m.userData.src).headBox.clone().applyMatrix4(toRoot);
+    }
+  }
   const dispose = () => {
-    root.traverse((o) => o.geometry?.dispose());
+    root.traverse((o) => !o.userData.shared && o.geometry?.dispose());
     for (const m of cache.values()) m.dispose();
   };
-  return { root, parts, dispose };
+  return { root, parts, faces: skinned, dispose };
 }

@@ -22,10 +22,12 @@ export const ROLES = [
   { key: 'jaw', label: 'MOUTH OPEN', sub: 'The open mouth: grows with talking (visemes) and laughs, hidden when closed. Model it fully open.' },
   { key: 'cheekL', label: 'CHEEK L', sub: 'Rises and puffs a little with a smile.' },
   { key: 'cheekR', label: 'CHEEK R', sub: 'Rises and puffs a little with a smile.' },
+  { key: 'armL', label: 'ARM L', sub: 'Imported models only: bends the model\'s left arm. Turn it to pose the arm.' },
+  { key: 'armR', label: 'ARM R', sub: 'Imported models only: bends the model\'s right arm.' },
 ];
 export const ROLE_LABEL = Object.fromEntries(ROLES.map((r) => [r.key, r.label]));
 /** a copy mirrored to the other side takes the other side's role */
-export const MIRROR_ROLE = { eyeL: 'eyeR', eyeR: 'eyeL', lidL: 'lidR', lidR: 'lidL', browL: 'browR', browR: 'browL', cheekL: 'cheekR', cheekR: 'cheekL' };
+export const MIRROR_ROLE = { armL: 'armR', armR: 'armL', eyeL: 'eyeR', eyeR: 'eyeL', lidL: 'lidR', lidR: 'lidL', browL: 'browR', browR: 'browL', cheekL: 'cheekR', cheekR: 'cheekL' };
 
 // Mouth opening per viseme: width, height (1 = the MOUTH OPEN block as modelled). Same table as toys3d.js.
 const MOUTH = { REST: [0.85, 0], MBP: [0.75, 0], FV: [0.85, 0.07], I: [1.1, 0.16], E: [1.15, 0.3], U: [0.55, 0.28], O: [0.7, 0.5], A: [1, 0.62] };
@@ -49,6 +51,28 @@ export function restPose(model) {
   model.root.position.set(0, 0, 0);
   model.root.scale.setScalar(1);
   for (const o of Object.values(model.parts)) reset(o);
+  for (const m of model.faces ?? []) m.morphTargetInfluences.fill(0);
+}
+
+/** an imported model's face: its own blink, brow and mouth-shape morph targets, smoothed like the mouth */
+function poseFace(m, p, state) {
+  const f = m.userData.face;
+  const inf = m.morphTargetInfluences;
+  inf[f.blink.L] = p.blinkL;
+  inf[f.blink.R] = p.blinkR;
+  if (f.brow) {
+    inf[f.brow.L] = Math.max(0, p.browL + p.smile * 0.2);
+    inf[f.brow.R] = Math.max(0, p.browR + p.smile * 0.2);
+  }
+  const vis = (state.vis ??= {});
+  for (const [v, k] of Object.entries(f.mouth)) {
+    let want = v === p.viseme ? Math.min(1, p.jaw) : 0;
+    if (v === 'A') want = Math.max(want, p.laugh * 0.6);
+    vis[v] = (vis[v] ?? 0) + (want - (vis[v] ?? 0)) * 0.45;
+    inf[k] = Math.max(inf[k], vis[v]);
+  }
+  inf[f.smile] = Math.min(1, p.smile + p.laugh * 0.5);
+  inf[f.frown] = p.frown;
 }
 
 /**
@@ -116,6 +140,7 @@ export function applyPose(model, p, t, state) {
     P.jaw.scale.y *= Math.max(0.02, open);
     P.jaw.position.y -= open * 0.003;
   }
+  for (const m of model.faces ?? []) poseFace(m, p, state);
   for (const c of [P.cheekL, P.cheekR]) {
     if (!c) continue;
     c.position.y += (p.smile + p.laugh * 0.5) * 0.006;

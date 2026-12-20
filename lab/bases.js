@@ -5,6 +5,8 @@
 // Roles wire the parts to the rig (rig.js): HEAD and BODY are siblings under the character,
 // as in toys3d.js, and the face parts live inside HEAD so they turn with it.
 
+import { modelData } from './models.js';
+
 const PI = Math.PI;
 const blk = (shape, size, color, p, extra = {}) => ({
   shape,
@@ -122,6 +124,25 @@ export function chibiBase() {
   ]);
 }
 
+// ---------- imported models (models.js): the mesh plus the groups its skin follows ----------
+/**
+ * HEAD and BODY drive the model's head and shoulders like any base, and ARM L / ARM R hold its arms,
+ * turned down from the file's T-pose. Shapes added to HEAD turn with the model's head.
+ */
+function modelBase(src, name) {
+  return () => {
+    const d = modelData(src);
+    const j = d?.joints ?? { neck: 0.5, shoulder: 0.12, armY: 0.44 };
+    const r2 = (x) => Math.round(x * 1000) / 1000;
+    const arm = (side) => grp(side < 0 ? 'Arm L' : 'Arm R', [r2(side * j.shoulder), r2(j.armY), 0], [], { r: [0, 0, r2(-side * (d?.arms ?? 1.25))], role: side < 0 ? 'armL' : 'armR' });
+    return grp('Character', [0, 0, 0], [
+      grp('Body', [0, 0, 0], [arm(-1), arm(1)], { role: 'body' }),
+      grp('Head', [0, r2(j.neck), 0], [], { role: 'head' }),
+      { shape: 'model', src, name, p: [0, 0, 0], r: [0, 0, 0], s: [1, 1, 1] },
+    ]);
+  };
+}
+
 /** the built-in bases: a fresh copy of each every time */
 export const BASES = [
   {
@@ -137,5 +158,47 @@ export const BASES = [
     sub: 'Big head, small body',
     palette: { skin: 0xffd9b8, hair: 0x6f5cff, top: 0xff6b6b, accent: 0xffd166, eye: 0x2f8f6f, ink: 0x22183a },
     blueprint: chibiBase,
+  },
+  {
+    id: 'pp-cappy',
+    name: 'Cappy',
+    sub: 'Imported model · Poly Pizza',
+    palette: { skin: 0xf0c8a0, hair: 0xd9542f, top: 0x9fb7a8, accent: 0xf2c14e, eye: 0x3b2a20, ink: 0x2a1d18 },
+    blueprint: modelBase('models/pp-cappy.glb', 'Cappy model'),
+  },
+  {
+    id: 'pp-bizdude',
+    name: 'Biz Dude',
+    sub: 'Imported model · Poly Pizza',
+    palette: { skin: 0xb08870, hair: 0x5a3a2a, top: 0x2f3f5a, accent: 0xc0392b, eye: 0x111111, ink: 0x3a2620 },
+    blueprint: modelBase('models/pp-bizdude.glb', 'Biz Dude model'),
+  },
+  {
+    id: 'pp-robert',
+    name: 'Robert',
+    sub: 'Imported model · Poly Pizza',
+    palette: { skin: 0xc04bb5, hair: 0x9b2f9b, top: 0x1f4a3a, accent: 0x4fd1c5, eye: 0x111111, ink: 0x3a1a3a },
+    blueprint: modelBase('models/pp-robert.glb', 'Robert model'),
+  },
+  {
+    id: 'pp-bunny',
+    name: 'Bunny',
+    sub: 'Imported model · Poly Pizza',
+    palette: { skin: 0xe79ab0, hair: 0xb5577a, top: 0x9a5bb0, accent: 0xf2a53a, eye: 0x111111, ink: 0x3a1a2a },
+    blueprint: modelBase('models/pp-bunny.glb', 'Bunny model'),
+  },
+  {
+    id: 'pp-turtle',
+    name: 'Turtle',
+    sub: 'Imported model · Poly Pizza',
+    palette: { skin: 0x6bbf5f, hair: 0x2f6a2c, top: 0xd9c860, accent: 0xf2c14e, eye: 0x111111, ink: 0x1a3018 },
+    blueprint: modelBase('models/pp-turtle.glb', 'Turtle model'),
+  },
+  {
+    id: 'pp-frog',
+    name: 'Frog',
+    sub: 'Imported model · Poly Pizza',
+    palette: { skin: 0x3fb52a, hair: 0x1a1a1a, top: 0x8a9a8a, accent: 0xe8622a, eye: 0xc0392b, ink: 0x2a1012 },
+    blueprint: modelBase('models/pp-frog.glb', 'Frog model'),
   },
 ];

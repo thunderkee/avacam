@@ -3,5 +3,7 @@
 {
   "name": "avacam",
   "compatibility_date": "2026-11-18",
-  "assets": { "directory": "." }
+  "assets": { "directory": "." },
+  "workers_dev": true,
+  "routes": [{ "pattern": "avacam.kenmahak.im", "custom_domain": true }]
 }

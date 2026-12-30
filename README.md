@@ -10,7 +10,7 @@ Turn your phone's camera into a live animated character. Talk, and the character
 - **Characters:** Blurb's starter cast in 2D (its own rig) and 3D, plus Puff, Neko and Bolt (three.js).
 - **Post:** re-render the take with any character, background, clean-up sliders, trim, and voice effects (chipmunk, deep, robot, alien, monster, radio, echo, pitch).
 - **Export:** 1080×1920 MP4 (or WebM), saved through the share sheet.
-- **Character Lab** (`lab/`): build new waist-up characters on adult or chibi bases.
+- **Character Lab** (`lab/`): build new waist-up characters on eight bases (Adult, Chibi, Cappy, Biz Dude, Robert, Bunny, Turtle, Frog), all modelled in code.
 - **Private:** camera frames never leave the device; only motion data and audio are recorded, locally.
 
 ## Run locally

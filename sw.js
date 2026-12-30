@@ -3,7 +3,7 @@
 //  - CDN libraries and models (pinned versions): cache first, they never change at a given URL.
 // Bump VERSION on a deploy that changes the file list below. (Fighter models aren't listed: they
 // are cached the first time each one is picked, so installing doesn't download all of them.)
-const VERSION = 'avacam-v12';
+const VERSION = 'avacam-v13';
 const APP_CACHE = `${VERSION}-app`;
 const CDN_CACHE = `${VERSION}-cdn`;
 
@@ -12,7 +12,7 @@ const APP_FILES = [
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
   'js/app.js', 'js/performance.js', 'js/blurb-render.js', 'js/blurb3d.js', 'js/toys3d.js', 'js/voice-fx.js', 'js/voice-worker.js', 'js/bda.js', 'js/captions.js', 'js/caption-worker.js',
   'blurb/cmu-dictionary.js', 'blurb/lipsync.js', 'blurb/motion.js', 'blurb/face-sync.js', 'blurb/rig.js', 'blurb/svg-path.js', 'blurb/character-kit.js',
-  'lab/', 'lab/index.html', 'lab/lab.css', 'lab/lab.js', 'lab/bases.js', 'lab/blocks.js', 'lab/meshkit.js', 'lab/models.js', 'lab/rig.js',
+  'lab/', 'lab/index.html', 'lab/lab.css', 'lab/lab.js', 'lab/bases.js', 'lab/blocks.js', 'lab/cast.js', 'lab/shapes.js', 'lab/meshkit.js', 'lab/models.js', 'lab/rig.js',
 ];
 // Hosts whose files are versioned in the URL (safe to keep forever).
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'storage.googleapis.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

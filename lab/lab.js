@@ -1192,6 +1192,7 @@ $('import-file').addEventListener('change', async () => {
   if (!confirm(`Import ${valid.length} character${valid.length > 1 ? 's' : ''}?\n\n${valid.map((c) => c.name ?? c.id).join(', ')}\n\nThey replace this device's copies of the same characters.`)) return;
   for (const c of valid) roster.chars[c.id] = { id: c.id, base: isBase(c.base) ? c.base : BASES[0].id, name: c.name, palette: c.palette, blueprint: c.blueprint };
   for (const c of valid) savedAs.set(c.id, '');
+  await loadModels(valid.map((c) => c.blueprint));
   flushSave();
   switchUnit(valid[0].id);
 });
@@ -2107,7 +2108,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('beforeunload', flushSave);
 
 // ---------- go ----------
-await loadModels();
+await loadModels(Object.values(roster.chars).map((c) => c.blueprint));
 loadDraft();
 rebuildPreview();
 resize();

@@ -20,6 +20,7 @@ export const ROLES = [
   { key: 'browR', label: 'BROW R', sub: 'Lifts with browR; its inner end drops on a frown.' },
   { key: 'mouth', label: 'MOUTH', sub: 'The lip line: a smile widens and curves it up, a frown flips it down. Model it as a smile.' },
   { key: 'jaw', label: 'MOUTH OPEN', sub: 'The open mouth: grows with talking (visemes) and laughs, hidden when closed. Model it fully open.' },
+  { key: 'hinge', label: 'JAW HINGE', sub: 'A lower jaw that swings down to talk, for wide mouths. Put its origin at the corners of the mouth.' },
   { key: 'cheekL', label: 'CHEEK L', sub: 'Rises and puffs a little with a smile.' },
   { key: 'cheekR', label: 'CHEEK R', sub: 'Rises and puffs a little with a smile.' },
   { key: 'armL', label: 'ARM L', sub: 'Imported models only: bends the model\'s left arm. Turn it to pose the arm.' },
@@ -129,9 +130,11 @@ export function applyPose(model, p, t, state) {
   state.h += (th - state.h) * 0.45;
   const open = state.h / 0.62;
   if (P.mouth) {
-    // modelled as a smile: scale.y < 0 flips the curve into a frown
+    // modelled as a smile: scale.y < 0 flips the curve into a frown. mood: how it curves at rest
+    // (0.5 = a slight smile; below 0 for a character that frowns until it smiles)
+    const mood = P.mouth.userData.mood ?? 0.5;
     P.mouth.scale.x *= state.w / 0.85;
-    P.mouth.scale.y *= 0.5 + p.smile * 0.9 - p.frown * 2.1;
+    P.mouth.scale.y *= mood + p.smile * (1.4 - mood) - p.frown * (1.6 + mood);
     P.mouth.position.y += p.smile * 0.002 - open * 0.004;
   }
   if (P.jaw) {
@@ -140,6 +143,7 @@ export function applyPose(model, p, t, state) {
     P.jaw.scale.y *= Math.max(0.02, open);
     P.jaw.position.y -= open * 0.003;
   }
+  if (P.hinge) P.hinge.rotation.x += Math.max(Math.min(1.2, open), p.smile * 0.4) * 0.4; // (a wide mouth grins open)
   for (const m of model.faces ?? []) poseFace(m, p, state);
   for (const c of [P.cheekL, P.cheekR]) {
     if (!c) continue;

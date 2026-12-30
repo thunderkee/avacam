@@ -1,4 +1,5 @@
-// Imported character models (glTF) for the 'model' block. Each one is a single textured mesh with
+// Imported character models (glTF) for the 'model' block. The lab's own characters no longer use them
+// (cast.js models them in code); they load only for designs saved or exported before that. Each one is a single textured mesh with
 // face morph targets (Polygonal Mind's 100 Avatars, CC0, see models/CREDITS.md). At load the mesh is
 // turned to face +z, scaled to lab metres with the waist at y = 0 and cut there, and skinned
 // automatically to four bones: body, head, left arm, right arm. buildModel (blocks.js) binds those bones
@@ -33,11 +34,17 @@ const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
-/** load and prepare every model in MODELS (call once before building) */
-export function loadModels() {
+/** load and prepare the imported models these designs use (call before building them) */
+export function loadModels(designs) {
+  const used = new Set();
+  const walk = (b) => {
+    if (b?.shape === 'model' && MODELS[b.src] && !cache.has(b.src)) used.add(b.src);
+    b?.children?.forEach(walk);
+  };
+  designs.forEach(walk);
   const loader = new GLTFLoader();
   return Promise.all(
-    Object.keys(MODELS).map((src) =>
+    [...used].map((src) =>
       loader.loadAsync(src).then(
         (g) => cache.set(src, prepare(g, MODELS[src])),
         (err) => console.warn('model failed to load', src, err),

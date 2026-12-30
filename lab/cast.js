@@ -1,7 +1,7 @@
-// Six characters modelled in code (shapes.js), after Polygonal Mind's CC0 "100 Avatars": Cappy, Biz Dude,
-// Robert, Bunny, Turtle and Frog. Every part is an ordinary block, so it can be edited and recoloured.
+// Five characters modelled in code (shapes.js), after Polygonal Mind's CC0 "100 Avatars": Cappy, Biz Dude,
+// Robert, Turtle and Frog. Every part is an ordinary block, so it can be edited and recoloured.
 
-import { join, loft, mirror, panel, sheet, shell, stroke, surface, sweep, through } from './shapes.js';
+import { join, loft, panel, sheet, shell, stroke, surface, sweep } from './shapes.js';
 import { GLINT, INK, L, PI, ball, block, both, brick, character, coat, form, gape, lip, pill, put, sided, splitHead } from './parts.js';
 
 // ---------- Cappy ----------
@@ -186,60 +186,6 @@ function robert() {
   ], 0.49);
 }
 
-// ---------- Bunny ----------
-function bunny() {
-  const skull = surface([[0.293, 0.001, 0.001, 0.02], [0.3, 0.045, 0.045, 0.02], [0.325, 0.082, 0.072, 0.018], [0.362, 0.101, 0.082, 0.016], [0.4, 0.088, 0.08, 0.014], [0.435, 0.062, 0.06, 0.01], [0.457, 0.033, 0.034, 0.008], [0.464, 0.001, 0.001, 0.008]]);
-  const vest = surface([[0.095, 0.05, 0.04, 0.008, 2.4], [0.105, 0.086, 0.066, 0.008, 2.4], [0.14, 0.116, 0.08, 0.006, 2.4], [0.19, 0.128, 0.083, 0.002, 2.4], [0.235, 0.14, 0.076, -0.004, 2.5], [0.262, 0.142, 0.056, -0.01, 2.6], [0.272, 0.05, 0.03, -0.01, 2.2]]);
-  const ear = (w, z, off) => (a, b) => {
-    // a long leaf, tipping forward
-    const u = a * 2 - 1;
-    const x = through([0.04, 0.054, 0.066, 0.066, 0.053], b * 4) + u * through([0.012, 0.024, 0.029, 0.022, 0.005], b * 4) * w;
-    return [x, 0.447 + b * 0.237, z + through([0.003, 0, 0.007, 0.028, 0.056], b * 4) - off - 0.006 * (1 - u * u) * (w < 1 ? 1 : 0.6)];
-  };
-  const eye = (s) => {
-    const p = [s * 0.036, 0.394, 0.09];
-    return put(L(s, 'Eye L', 'Eye R'), p, [
-      ball('White', 0.0285, 0xffffff, [p[0], p[1], p[2] - 0.005], [0.93, 1.08, 0.45]),
-      ball('Pupil', 0.0098, INK, [p[0] - s * 0.003, p[1] - 0.001, p[2] + 0.0068], [1, 1.05, 0.5]),
-      ball('Glint', 0.0028, 0xffffff, [p[0] - s * 0.003 + 0.0035, p[1] + 0.0035, p[2] + 0.0118], [1, 1, 0.5], GLINT),
-    ], { role: L(s, 'eyeL', 'eyeR'), r: [-0.12, s * 0.28, 0] });
-  };
-  return character([
-    form('Trousers', loft(surface([[0, 0.066, 0.05, 0.002], [0.016, 0.067, 0.051, 0.002]]), 28, 2), 'accent'),
-    form('Belt', loft(surface([[0.013, 0.069, 0.053, 0.002], [0.017, 0.074, 0.058, 0.002], [0.029, 0.074, 0.058, 0.002], [0.033, 0.069, 0.053, 0.002]]), 28, 6), 0x7a4a8c),
-    form('Waist', loft(surface([[0.03, 0.063, 0.048, 0.002], [0.06, 0.066, 0.05, 0.004], [0.12, 0.085, 0.062, 0.006]]), 28, 6), 'skin', coat('skin', 0.008)),
-    form('Vest', loft(vest, 36, 18), 'top'),
-    form('Vest hem', loft(surface([[0.092, 0.05, 0.04, 0.008, 2.4], [0.1, 0.082, 0.063, 0.008, 2.4], [0.112, 0.096, 0.071, 0.0078, 2.4]]), 36, 4, 0.0035), 0x5a2f68),
-    both((s) => [
-      form(L(s, 'Vest shoulder L', 'Vest shoulder R'), sided(s, sweep([[0.09, 0.226, -0.006], [0.128, 0.222, -0.006], [0.15, 0.213, -0.005]], [0.043, 0.047, 0.0465], { n: 24, flat: 1 })), 'top'),
-      form(L(s, 'Armhole L', 'Armhole R'), sided(s, sweep([[0.148, 0.2137, -0.005], [0.1535, 0.2117, -0.005]], [0.043, 0.041], { n: 24 })), 0x3f2149),
-      form(L(s, 'Arm L', 'Arm R'), sided(s, sweep([[0.132, 0.23, -0.004], [0.156, 0.197, -0.002], [0.178, 0.145, 0.002], [0.19, 0.108, 0.006], [0.2, 0.075, 0.01]], [0.03, 0.034, 0.031, 0.021, 0.02])), 'skin', coat('skin', 0.008)),
-      form(L(s, 'Glove L', 'Glove R'), sided(s, sweep([[0.193, 0.1, 0.008], [0.203, 0.07, 0.011], [0.211, 0.044, 0.014], [0.213, 0.036, 0.015]], [0.035, 0.0305, 0.026, 0.022])), 'accent'),
-      form(L(s, 'Glove rim L', 'Glove rim R'), sided(s, sweep([[0.1915, 0.1045, 0.008], [0.1935, 0.0985, 0.008]], [0.0355, 0.0358])), 0xd8402a),
-      ball(L(s, 'Hand L', 'Hand R'), 0.028, 'accent', [s * 0.217, 0.024, 0.017], [0.9, 1, 1.05]),
-      pill(L(s, 'Thumb L', 'Thumb R'), 0.0095, 0.016, 'accent', [s * 0.197, 0.026, 0.034], { r: [0.3, 0, s * 0.5] }),
-    ]),
-    form('Neck', loft(surface([[0.255, 0.029, 0.029, 0.002], [0.31, 0.028, 0.028, 0.006]]), 20, 3), 'skin', coat('skin', 0.007)),
-  ], [
-    form('Head', loft(skull, 32, 20), 'skin', coat('skin', 0.01, {
-      flow: [0, 0.36, 0.11],
-      trims: [...[-1, 1].flatMap((s) => [[s * 0.036, 0.394, 0.088, 0.034, 0.08], [s * 0.05, 0.424, 0.08, 0.02, 0.25]]), [0, 0.4, 0.09, 0.02, 0.3], [0, 0.33, 0.09, 0.03, 0.3]],
-    })),
-    both((s) => [
-      form(L(s, 'Ear L', 'Ear R'), sided(s, sheet(ear(1, 0, 0), 8, 18, 0.008, { back: true })), 'skin', coat('skin', 0.005)),
-      form(L(s, 'Ear inner L', 'Ear inner R'), sided(s, sheet((a, b) => ear(0.72, 0, -0.0065)(a, 0.05 + b * 0.89), 6, 16, 0)), 'hair'),
-    ]),
-    both(eye),
-    both((s) => form(L(s, 'Brow L', 'Brow R'), sided(s, sweep([[0.02, 0.404, 0.1], [0.024, 0.42, 0.0945], [0.042, 0.4275, 0.084], [0.063, 0.42, 0.072]], [0.002, 0.0045, 0.0045, 0.002], { n: 10 })), 'hair', { role: L(s, 'browL', 'browR') })),
-    form('Nose bridge', sweep([[0, 0.352, 0.104], [0, 0.365, 0.106], [0, 0.39, 0.0985], [0, 0.436, 0.066]], [0.006, 0.011, 0.0085, 0.008]), 'skin', coat('skin', 0.0022)),
-    both((s) => ball(L(s, 'Muzzle L', 'Muzzle R'), 0.036, 0xfde6ee, [s * 0.027, 0.338, 0.077], [1.08, 0.72, 0.72], { role: L(s, 'cheekL', 'cheekR'), ...coat(0xfde6ee, 0.0045) })),
-    ball('Nose', 0.0092, 0xe06a90, [0, 0.3565, 0.1115], [1.15, 0.75, 0.7]),
-    gape(0.02, 0.016, [0, 0.322, 0.091]),
-    lip(0.026, 0.011, 0.0018, 'ink', [0, 0.3345, 0.1055], -0.9, 0.008),
-    both((s) => brick(L(s, 'Tooth L', 'Tooth R'), [0.0098, 0.021, 0.006], 0.0018, 0xffffff, [s * 0.0053, 0.3255, 0.1045])),
-  ], 0.3);
-}
-
 // ---------- Turtle ----------
 function turtle() {
   const skull = surface([[0.488, 0.05, 0.05, 0.035], [0.5, 0.08, 0.085, 0.042], [0.535, 0.106, 0.106, 0.05], [0.58, 0.12, 0.119, 0.054, 2, 0.12], [0.625, 0.119, 0.121, 0.054, 2, 0.12], [0.665, 0.101, 0.1, 0.05, 2, 0.107], [0.693, 0.064, 0.062, 0.045, 2, 0.068], [0.705, 0.001, 0.001, 0.043]]);
@@ -360,7 +306,6 @@ export const CAST = [
   { id: 'pp-cappy', name: 'Cappy', palette: { skin: 0xf7dcb6, hair: 0xe79a45, top: 0x5d877c, accent: 0xe8452b, eye: 0xc8402f, ink: 0x2a1d18 }, blueprint: cappy },
   { id: 'pp-bizdude', name: 'Biz Dude', palette: { skin: 0xf2c6ae, hair: 0x9a5f4c, top: 0x2c5672, accent: 0xb84a44, eye: 0x1a1718, ink: 0x5c3a30 }, blueprint: bizdude },
   { id: 'pp-robert', name: 'Robert', palette: { skin: 0xf48fe4, hair: 0xdb35c6, top: 0x1f4038, accent: 0x3fe6ea, eye: 0x1a1718, ink: 0xb8279f }, blueprint: robert },
-  { id: 'pp-bunny', name: 'Bunny', palette: { skin: 0xf7b3cb, hair: 0xe58bae, top: 0x9b58aa, accent: 0xf2921c, eye: 0x1a1718, ink: 0x8a3a58 }, blueprint: bunny },
   { id: 'pp-turtle', name: 'Turtle', palette: { skin: 0x68e070, hair: 0x274f2c, top: 0xf0dc6c, accent: 0x3f944a, eye: 0x26262a, ink: 0x1f5a28 }, blueprint: turtle },
   { id: 'pp-frog', name: 'Frog', palette: { skin: 0x22cc22, hair: 0x1c1c1c, top: 0xc3c4d2, accent: 0xf29a2a, eye: 0xf0484a, ink: 0x0f5a14 }, blueprint: frog },
 ];

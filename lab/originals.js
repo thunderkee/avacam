@@ -1,7 +1,8 @@
-// Sixteen original characters modelled in code: five pets, five people and six mascots. They share a build
+// Seventeen original characters modelled in code: five pets, a unicorn, five people and six mascots. They share a build
 // (big head, small waist-up body) and are put together from the kit below; every part is an editable block.
 
 import { join, loft, mirror, sheet, shell, stroke, surface, sweep } from './shapes.js';
+import { prism } from './meshkit.js';
 import { GLINT, INK, L, PI, ball, block, both, brick, character, coat, form, gape, lip, pill, put, sided, splitHead } from './parts.js';
 
 const { abs, asin, atan2, cos, max, sin } = Math;
@@ -278,6 +279,88 @@ function corgi() {
     ball('Nose shine', 0.005, 0xffffff, [-0.005, 0.439, 0.1955], [1.5, 0.8, 0.4], GLINT),
     mouth(m, 0.4, { w: 0.038, d: 0.015, cat: true, open: [0.024, 0.021], mood: 0.9 }),
     both((k) => { const { p, r } = on(s, k * 0.072, 0.532, 0.009); return ball(L(k, 'Brow L', 'Brow R'), 0.0125, WHITE, p, [1.2, 0.8, 0.35], { r, role: L(k, 'browL', 'browR') }); }),
+  ], NECK);
+}
+
+/** Sherbet: a unicorn with a mane like melted sorbet */
+function unicorn() {
+  const s = egg({ y: 0.458, h: 0.155, x: 0.17, z: 0.152, b: 0.15, v: 2.25, pear: 0.04 });
+  const m = egg({ y: 0.393, h: 0.05, x: 0.084, z: 0.062, c: 0.112, v: 2.2 });
+  const body = trunk([0.112, 0.118, 0.11, 0.085], 0.84);
+  const ear = leafEar(0.042, 0.12, 0.024, 0.4);
+  const LILAC = 0xb9a2f5;
+  const PALE = 0xfff1e8;
+  /** a silky lock of hair that ends in a curl: size of the curl, and which way it turns (+1 toward +x) */
+  const lock = (name, color, path, r, size, way) => {
+    const [x, y, z] = path[path.length - 1];
+    const last = r[r.length - 1];
+    const turns = [1, 2, 3, 4, 5, 6].map((i) => {
+      const a = PI + (i * PI) / 3.4;
+      const q = size * (1 - i * 0.115);
+      return [x + way * (size + cos(a) * q), y + sin(a) * q, z + i * 0.0035];
+    });
+    return form(name, sweep([...path, ...turns], [...r, ...turns.map((_, i) => max(0.0015, last * (1 - (i + 1) / 6)))], { n: 40, per: 4, flat: 0.72, groove: [8, 0.13] }), color);
+  };
+  /** a five-pointed star, facing +z */
+  const star = (name, r, color, p, extra = {}) => {
+    const pts = Array.from({ length: 10 }, (_, i) => [sin((i * PI) / 5) * r * (i % 2 ? 0.5 : 1), cos((i * PI) / 5) * r * (i % 2 ? 0.5 : 1)]);
+    return block('mesh', { bevel: r * 0.08, smooth: 0 }, color, p, { name, mesh: prism(pts, r * 0.5), ...extra });
+  };
+  const eye = (k) => {
+    const { p, r } = on(s, k * 0.073, 0.463, 0.0005, 0.62);
+    const R = 0.043;
+    const rim = (deg, out, z) => [cos((deg * PI) / 180) * R * out, sin((deg * PI) / 180) * R * 1.3 * out, z];
+    return at(L(k, 'Eye L', 'Eye R'), p, r, [
+      ...looker(R, k, { tall: 1.3, iris: 0.78, pupil: 0.48 }).slice(0, 3),
+      ball('Shine', 0.0125, 0xffffff, [-k * 0.004 + 0.009, 0.017, 0.0235], [1, 1.15, 0.3], GLINT),
+      ball('Small shine', 0.0062, 0xffffff, [-k * 0.004 - 0.01, -0.018, 0.0232], [1, 1, 0.3], GLINT),
+      form('Lashes', sided(k, join(
+        sweep([rim(132, 0.98, 0.006), rim(105, 1, 0.0085), rim(75, 1.01, 0.0085), rim(45, 1.02, 0.007), rim(18, 1.04, 0.003)], [0.0012, 0.0042, 0.0052, 0.005, 0.0012], { n: 10 }),
+        spike(rim(52, 1.01, 0.006), rim(50, 1.3, 0.006), 0.0042, 0.0006), spike(rim(33, 1.02, 0.004), rim(33, 1.36, 0.002), 0.0042, 0.0006),
+      )), 'ink'),
+    ], { role: L(k, 'eyeL', 'eyeR') });
+  };
+  return character([
+    form('Body', loft(body, 30, 14), 'skin', coat('skin', 0.0045, { marks: [mark(body, 0, 0.14, 0.62, 0.1, PALE, 2.6)], trims: [[0, 0.24, 0.08, 0.05, 0.4]] })),
+    neck(0.062, 0.004),
+    // a ribbon with a star on it
+    form('Ribbon', loft(egg({ y: 0.268, h: 0.013, x: 0.083, z: 0.074, v: 3 }), 28, 8), 'top'),
+    star('Star charm', 0.026, 'accent', [0, 0.243, 0.088], { r: [-0.15, 0, 0], mat: { kind: 'phong', color: 'accent' } }),
+    // forelegs with golden hooves
+    arms([[0.07, 0.225, 0.01], [0.112, 0.19, 0.03], [0.122, 0.125, 0.055], [0.115, 0.055, 0.07]], [0.02, 0.036, 0.031, 0.034], 'skin', { hand: 0, thumb: false, fur: 0.0045 }),
+    both((k) => form(L(k, 'Hoof L', 'Hoof R'), sided(k, sweep([[0.115, 0.05, 0.071], [0.1145, 0.028, 0.073], [0.114, 0.003, 0.075]], [0.034, 0.039, 0.044], { up: [0, 0, 1] })), 'accent')),
+  ], [
+    form('Head', loft(s, 36, 20), 'skin', coat('skin', 0.0045, {
+      flow: [0, 0.41, 0.17],
+      marks: [mark(s, 0.82, 0.41, 0.2, 0.021, 0xffa3ae, 0.9), mark(s, -0.82, 0.41, 0.2, 0.021, 0xffa3ae, 0.9)],
+      trims: clip(s, [[0.073, 0.463, 0.044, 0.35], [0, 0.4, 0.06, 0.5]]),
+    })),
+    form('Muzzle', loft(m, 28, 14), PALE, coat(PALE, 0.0022, { flow: [0, 0.4, 0.18] })),
+    both((k) => ball(L(k, 'Nostril L', 'Nostril R'), 0.0052, 0xd98a8e, m.front(k * 0.022, 0.411, 0.002), [0.8, 1.15, 0.5], { r: [0, k * 0.3, k * 0.35] })),
+    mouth(m, 0.383, { w: 0.032, d: 0.014, t: 0.0026, color: 'ink', mood: 0.9, open: [0.023, 0.018] }),
+    both(eye),
+    brows(s, 0.07, 0.542, 0.012, 0.0036, 'ink', -0.3, 0.005),
+    // starry freckles
+    both((k) => [[0.112, 0.412, 0.0085], [0.133, 0.424, 0.006]].map(([x, y, r], i) => { const q = on(s, k * x, y, 0.005); return star(`Star freckle ${i + 1} ${L(k, 'L', 'R')}`, r, 'accent', q.p, { r: q.r }); })),
+    both((k) => at(L(k, 'Ear L', 'Ear R'), [k * 0.1, 0.606, 0.022], [0.05, -k * 0.1, -k * 0.4], [
+      form('Ear', loft(ear, 22, 14), 'skin', coat('skin', 0.004, { marks: [{ at: [0, 0.045, 0.031], r: [0.027, 0.055, 0.031], color: 0xffa3ae, len: 0.4 }] })),
+    ])),
+    // the horn: a cone with a cord wound round it
+    at('Horn', [0, 0.588, 0.07], [0.34, 0, 0], [
+      form('Horn', join(
+        loft(surface([[-0.03, 0.026, 0.026], [0, 0.0245, 0.0245], [0.06, 0.0165, 0.0165], [0.12, 0.0075, 0.0075], [0.15, 0.001, 0.001]]), 22, 12),
+        sweep(Array.from({ length: 41 }, (_, i) => { const k = i / 40; const a = k * PI * 9; const r = 0.0245 * (1 - k * 0.93); return [sin(a) * r, -0.005 + k * 0.148, cos(a) * r]; }), Array.from({ length: 41 }, (_, i) => 0.0064 * (1 - (i / 40) * 0.8)), { n: 8, per: 3, up: [0, 1, 0] }),
+      ), 'accent', { mat: { kind: 'phong', color: 'accent' } }),
+    ]),
+    // the mane: silky ribbons of three colours, swept over the brow and down one side
+    lock('Mane back 1', LILAC, [[0.03, 0.6, -0.05], [0.07, 0.56, -0.125], [0.105, 0.45, -0.15], [0.115, 0.33, -0.145], [0.1, 0.235, -0.14]], [0.03, 0.07, 0.078, 0.066, 0.044], 0.05, 1),
+    lock('Mane back 2', 'top', [[-0.04, 0.595, -0.045], [-0.085, 0.55, -0.11], [-0.11, 0.44, -0.135], [-0.115, 0.33, -0.135], [-0.1, 0.245, -0.13]], [0.028, 0.064, 0.072, 0.062, 0.042], 0.045, -1),
+    lock('Mane back 3', 'hair', [[-0.005, 0.61, -0.05], [-0.008, 0.565, -0.135], [-0.006, 0.44, -0.172], [0, 0.31, -0.168], [0.012, 0.2, -0.158]], [0.032, 0.074, 0.082, 0.07, 0.046], 0.05, 1),
+    lock('Mane 3', 'top', [[0.0, 0.628, -0.03], [0.09, 0.628, -0.04], [0.178, 0.565, -0.035], [0.226, 0.46, -0.022], [0.226, 0.35, 0.004], [0.205, 0.265, 0.03]], [0.022, 0.048, 0.056, 0.053, 0.044, 0.033], 0.042, 1),
+    lock('Mane 2', LILAC, [[-0.01, 0.632, -0.01], [0.075, 0.64, -0.01], [0.16, 0.585, -0.006], [0.207, 0.49, 0.006], [0.21, 0.39, 0.032], [0.192, 0.32, 0.056]], [0.02, 0.043, 0.05, 0.047, 0.039, 0.029], 0.036, 1),
+    lock('Mane 1', 'hair', [[-0.02, 0.63, 0.018], [0.055, 0.638, 0.03], [0.132, 0.598, 0.038], [0.177, 0.52, 0.044], [0.183, 0.44, 0.058], [0.17, 0.385, 0.076]], [0.02, 0.038, 0.044, 0.04, 0.032, 0.023], 0.03, 1),
+    lock('Forelock 2', 'top', [[0.04, 0.622, -0.005], [-0.03, 0.645, 0.012], [-0.115, 0.612, 0.03], [-0.178, 0.53, 0.032], [-0.196, 0.435, 0.04], [-0.184, 0.365, 0.056]], [0.02, 0.043, 0.048, 0.043, 0.034, 0.024], 0.032, -1),
+    lock('Forelock 1', 'hair', [[0.045, 0.612, 0.028], [-0.012, 0.64, 0.05], [-0.082, 0.62, 0.076], [-0.142, 0.555, 0.084], [-0.166, 0.48, 0.078], [-0.163, 0.425, 0.078]], [0.02, 0.041, 0.045, 0.038, 0.029, 0.02], 0.026, -1),
   ], NECK);
 }
 
@@ -772,6 +855,7 @@ export const ORIGINALS = [
   { id: 'og-hamster', name: 'Nugget', sub: 'Hamster with full cheeks', palette: { skin: 0xf0ad5a, hair: 0xc97b34, top: 0xfaf7f2, accent: 0xf59a8c, eye: 0x241a1c, ink: 0x6a3d1c }, blueprint: hamster },
   { id: 'og-rabbit', name: 'Clover', sub: 'Lop-eared gardener rabbit', palette: { skin: 0xb9b2cf, hair: 0x8f84b0, top: 0x4b6fa8, accent: 0xe9b04a, eye: 0x2a2438, ink: 0x4d4468 }, blueprint: rabbit },
   { id: 'og-corgi', name: 'Waffle', sub: 'Corgi in a bow tie', palette: { skin: 0xe8944a, hair: 0xb8662a, top: 0x3a6fc4, accent: 0xf6c945, eye: 0x2a1c1a, ink: 0x5a3218 }, blueprint: corgi },
+  { id: 'og-unicorn', name: 'Sherbet', sub: 'Unicorn with a sorbet mane', palette: { skin: 0xffdfd3, hair: 0xff86ad, top: 0x74d4d6, accent: 0xffc94d, eye: 0x7a5bd6, ink: 0x7a3f6e }, blueprint: unicorn },
   { id: 'og-hero', name: 'Zest', sub: 'Citrus superhero', palette: { skin: 0xf0be98, hair: 0xf0662c, top: 0x6b3fa0, accent: 0xffc93c, eye: 0x3b9a5c, ink: 0xa8431a }, blueprint: hero },
   { id: 'og-astronaut', name: 'Orbit', sub: 'Astronaut', palette: { skin: 0xa8694a, hair: 0x32221f, top: 0xf1f3f6, accent: 0xff7a3c, eye: 0x5a3420, ink: 0x2a1a18 }, blueprint: astronaut },
   { id: 'og-pirate', name: 'Captain Brine', sub: 'Pirate with a beard of surf', palette: { skin: 0xd99a72, hair: 0x2c3a55, top: 0x2f5d6b, accent: 0xe8b84a, eye: 0x2f7f95, ink: 0x5f9fb5 }, blueprint: pirate },

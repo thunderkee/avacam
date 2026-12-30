@@ -186,8 +186,9 @@ export function stroke(on, pts, w, { off = 0.002, th = 0, n = 24, flip = false }
 /**
  * A tube along a path of [x, y, z] points with a radius at each (0 closes an end to a tip).
  * flat: depth of the section as a share of its width. closed: joins the end to the start.
+ * groove: [count, depth] furrows running along it, like combed hair.
  */
-export function sweep(path, radii, { n = 16, per = 4, closed = false, flat = 1, up = [0, 0, 1] } = {}) {
+export function sweep(path, radii, { n = 16, per = 4, closed = false, flat = 1, up = [0, 0, 1], groove } = {}) {
   const pts = closed ? [...path, path[0]] : path;
   const R = closed ? [...radii, radii[0]] : radii;
   const m = (pts.length - 1) * per;
@@ -210,8 +211,9 @@ export function sweep(path, radii, { n = 16, per = 4, closed = false, flat = 1, 
     const r = Math.max(1e-4, through(R, k));
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r * flat;
+      const g = groove ? 1 - groove[1] * (0.5 - Math.cos(a * groove[0]) / 2) : 1;
+      const x = Math.cos(a) * r * g;
+      const z = Math.sin(a) * r * flat * g;
       v.push(...[0, 1, 2].map((q) => c[q] + side[q] * x + fwd[q] * z));
     }
   }

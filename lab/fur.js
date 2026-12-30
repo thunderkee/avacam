@@ -74,7 +74,7 @@ export function furMaterial(m, scale, colorOf) {
           return mix(mix(mix(FH(vec3(0,0,0)), FH(vec3(1,0,0)), f.x), mix(FH(vec3(0,1,0)), FH(vec3(1,1,0)), f.x), f.y),
                      mix(mix(FH(vec3(0,0,1)), FH(vec3(1,0,1)), f.x), mix(FH(vec3(0,1,1)), FH(vec3(1,1,1)), f.x), f.y), f.z);
         }
-        vec3 fRnd;`)
+        vec3 fRnd; float fRough;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           // strands stand on a hex-ish grid laid on the side of the shape that faces it most squarely
@@ -103,13 +103,14 @@ export function furMaterial(m, scale, colorOf) {
             float off = length(fract(q) - 0.5 - (fRnd.xz - 0.5) * 0.42);
             if (up >= 1.0 || off > 0.56 * sqrt(1.0 - up)) discard;
           }
-          // dark at the roots, light at the tips; clipped fur has little depth to shade
-          float depth = smoothstep(0.0015, 0.008, tall * fLen);
-          tint *= mix(1.0, mix(0.4, 1.12, min(1.0, up)), depth) * (0.88 + 0.24 * fRnd.z) * (0.92 + 0.16 * clump);
+          // dark at the roots, light at the tips; clipped fur is even and velvety
+          float depth = smoothstep(0.003, 0.01, tall * fLen);
+          tint *= mix(1.0, mix(0.4, 1.12, min(1.0, up)), depth) * mix(1.0, (0.88 + 0.24 * fRnd.z) * (0.92 + 0.16 * clump), 0.25 + 0.75 * depth);
+          fRough = 0.12 + 0.88 * depth;
           diffuseColor.rgb = tint;
         }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = normalize(normal + (fRnd - 0.5) * 0.55 * smoothstep(0.0, 0.25, vShell));`);
+        normal = normalize(normal + (fRnd - 0.5) * 0.55 * fRough * smoothstep(0.0, 0.25, vShell));`);
   };
   return mat;
 }

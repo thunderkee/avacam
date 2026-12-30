@@ -1,6 +1,6 @@
 # Imported models
 
-The lab's Cappy, Biz Dude, Robert, Bunny, Turtle and Frog are now modelled in code (`lab/cast.js`) after these. The files stay for designs saved on a device before that.
+The lab's Cappy, Biz Dude, Robert, Turtle and Frog are now modelled in code (`lab/cast.js`) after these. The files stay for designs saved on a device before that.
 
 From Polygonal Mind's "100 Avatars", downloaded from Poly Pizza. All are CC0 1.0 (public domain); credit is a courtesy.
 

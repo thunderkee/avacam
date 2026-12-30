@@ -1,4 +1,4 @@
-// The waist-up bases new characters start from: Adult, Chibi the sixteen in originals.js and the six in cast.js. All are plain block trees, so every part
+// The waist-up bases new characters start from: Adult, Chibi the ones in originals.js and cast.js. All are plain block trees, so every part
 // can be moved, reshaped, recoloured or deleted in the lab. Metres, the waist cut at y = 0,
 // facing +z (toward the camera, like Avatar Cam's toys).
 //

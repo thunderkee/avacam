@@ -141,6 +141,10 @@ export function buildModel(bp, palette) {
     o.scale.fromArray(b.s);
     o.userData.path = path;
     o.userData.rest = { p: o.position.clone(), r: o.rotation.clone(), s: o.scale.clone() };
+    if (b.shut) { // the closed look of an eye: only shows on a blink (rig.js)
+      o.userData.shut = true;
+      o.visible = false;
+    }
     if (b.mood != null) o.userData.mood = b.mood;
     if (b.role) parts[b.role] ??= o;
     (b.children ?? []).forEach((c, i) => o.add(make(c, `${path}/${i}`)));

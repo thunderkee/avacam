@@ -47,11 +47,20 @@ const reset = (o) => {
   o.visible = true;
 };
 
+/** an eye with its own closed look (a block marked shut) swaps to it; returns false for an eye without one */
+const showShut = (eye, closed) => {
+  if (!eye?.children.some((c) => c.userData.shut)) return false;
+  for (const c of eye.children) c.visible = !!c.userData.shut === closed;
+  return true;
+};
+
 /** put every rigged part back where the design has it */
 export function restPose(model) {
   model.root.position.set(0, 0, 0);
   model.root.scale.setScalar(1);
   for (const o of Object.values(model.parts)) reset(o);
+  showShut(model.parts.eyeL, false);
+  showShut(model.parts.eyeR, false);
   for (const m of model.faces ?? []) m.morphTargetInfluences.fill(0);
 }
 
@@ -104,7 +113,9 @@ export function applyPose(model, p, t, state) {
   for (const [eye, lid, blink] of [[P.eyeL, P.lidL, p.blinkL], [P.eyeR, P.lidR, p.blinkR]]) {
     if (eye) {
       // with a lid the eye stays round and the lid closes over it; without one the eye squashes shut
-      if (!lid) eye.scale.y *= Math.max(0.08, 1 - blink);
+      const closed = blink > 0.6;
+      if (showShut(eye, closed)) eye.scale.y *= closed ? 1 : 1 - blink * 0.8;
+      else if (!lid) eye.scale.y *= Math.max(0.08, 1 - blink);
       eye.position.x += p.gazeX * 0.006;
       eye.position.y -= p.gazeY * 0.004;
     }

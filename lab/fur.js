@@ -86,7 +86,7 @@ export function furMaterial(m, scale, colorOf) {
           vec2 cell = floor(q);
           fRnd = fHash(vec3(cell + 211.0, ax * 17.0));
           float clump = fNoise(vFur * 58.0);
-          vec3 root = vFur + (fRnd - 0.5) * 0.011;
+          vec3 root = vFur + (fRnd - 0.5) * min(0.011, 0.001 + fBase * fLen * 0.8);
           vec3 tint = diffuseColor.rgb;
           float tall = fBase;
           ${M ? `for (int i = 0; i < ${M}; i++) {

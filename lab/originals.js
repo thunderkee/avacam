@@ -2,10 +2,11 @@
 // (big head, small waist-up body) and are put together from the kit below; every part is an editable block.
 
 import { join, loft, mirror, sheet, shell, stroke, surface, sweep } from './shapes.js';
-import { GLINT, INK, L, PI, ball, block, both, brick, character, form, gape, lip, pill, put, sided, splitHead } from './parts.js';
+import { GLINT, INK, L, PI, ball, block, both, brick, character, coat, form, gape, lip, pill, put, sided, splitHead } from './parts.js';
 
 const { abs, asin, atan2, cos, max, sin } = Math;
 const WHITE = 0xfaf7f2;
+const DOWNY = 0xe6dfd4; // white fur: a shade down, so its strands still show in full light
 const NECK = 0.29;
 
 // ---------- kit ----------
@@ -32,7 +33,7 @@ function on(s, x, y, off = 0, turn = 1) {
 const solid = (name, o, color, extra) => form(name, loft(egg(o), 28, 14), color, extra);
 
 /** two round shiny eyes */
-const beads = (s, x, y, r, { color = 'eye', tall = 1.12, off = -0.002 } = {}) => both((k) => {
+const beads = (s, x, y, r, { color = 'eye', tall = 1.12, off = 0.0015 } = {}) => both((k) => {
   const { p, r: turn } = on(s, k * x, y, off, 0.8);
   return at(L(k, 'Eye L', 'Eye R'), p, turn, [
     ball('Eye', r, color, [0, 0, 0], [1, tall, 0.55]),
@@ -74,14 +75,21 @@ const cheeks = (s, x, y, r, color, flat = 0.3) => both((k) => {
 });
 /** an oval marking painted on a surface: centred at angle u and height y */
 const spot = (s, u, y, ru, ry, off = 0.0018) => sheet((a, b) => s.at(u + ru * b * cos(-a * PI * 2), s.tAt(y + ry * b * sin(-a * PI * 2)), off), 28, 6);
+/** a marking for a coat of fur, painted where spot() would paint it: (u, y) and half sizes; len: share of the coat's length */
+const mark = (s, u, y, ru, ry, color, len = 1) => {
+  const at = s.at(u, s.tAt(y));
+  return { at, turn: u, r: [Math.hypot(at[0], at[2]) * sin(Math.min(1.4, ru)), ry, 0.09], color, len };
+};
+/** fur clipped short round places on the front of a face: [x, y, radius, share of the length], both sides */
+const clip = (s, list) => list.flatMap(([x, y, r, k]) => (x ? [-x, x] : [0]).map((q) => [...s.front(q, y), r, k]));
 /** both arms along a path drawn for the right one, ending in mittens */
-const arms = (path, r, color, { skin = 'skin', hand = 0.034, thumb = true, cuff, end = [0, -0.018, 0.004] } = {}) => both((k) => {
+const arms = (path, r, color, { skin = 'skin', hand = 0.034, thumb = true, cuff, end = [0, -0.018, 0.004], fur = 0, paw = fur * 0.6 } = {}) => both((k) => {
   const last = path[path.length - 1];
   const h = last.map((v, i) => v + end[i]);
   return [
-    form(L(k, 'Arm L', 'Arm R'), sided(k, sweep(path, r)), color),
+    form(L(k, 'Arm L', 'Arm R'), sided(k, sweep(path, r)), color, fur ? coat(color, fur) : {}),
     cuff && form(L(k, 'Cuff L', 'Cuff R'), sided(k, sweep([path[path.length - 2].map((v, i) => v + (last[i] - v) * 0.72), last.map((v, i) => v + (last[i] - path[path.length - 2][i]) * 0.1)], [r[r.length - 1] * 1.22, r[r.length - 1] * 1.22])), cuff),
-    hand && ball(L(k, 'Hand L', 'Hand R'), hand, skin, [k * h[0], h[1], h[2]], [0.92, 1, 0.95]),
+    hand && ball(L(k, 'Hand L', 'Hand R'), hand, skin, [k * h[0], h[1], h[2]], [0.92, 1, 0.95], paw ? coat(skin, paw) : {}),
     thumb && pill(L(k, 'Thumb L', 'Thumb R'), hand * 0.32, hand * 0.5, skin, [k * (h[0] - hand * 0.72), h[1] + hand * 0.15, h[2] + hand * 0.62], { r: [0.3, 0, k * 0.5] }),
   ];
 });
@@ -92,7 +100,7 @@ const spike = (a, b, r, tip = 0.002) => sweep([a, a.map((v, i) => (v + b[i]) / 2
 /** an upright ear, local to its base; full: how far up it stays wide (0 = a plain point) */
 const leafEar = (w, h, d, full = 0) => surface([[-h * 0.25, w * 0.8, d * 0.8], [0, w * 0.97, d], [h * 0.25, w * 0.95, d], [h * 0.5, w * (0.74 + full * 0.2), d * 0.85], [h * 0.75, w * (0.42 + full * 0.3), d * 0.6], [h * 0.92, w * (0.16 + full * 0.24), d * 0.35], [h, 0.003, 0.003]]);
 
-const neck = (w = 0.045) => form('Neck', loft(surface([[0.24, w, w], [0.33, w, w]]), 24, 3), 'skin');
+const neck = (w = 0.045, fur = 0) => form('Neck', loft(surface([[0.24, w, w], [0.33, w, w]]), 24, 3), 'skin', fur ? coat('skin', fur) : {});
 
 // ---------- pets ----------
 /** Miso: a smug calico in a roll-neck jumper */
@@ -105,21 +113,22 @@ function cat() {
     form('Jumper', loft(body, 30, 14), 'top'),
     [0.045, 0.1, 0.155].map((y, i) => form(`Stripe ${i + 1}`, shell(body, 0, PI * 2, y, y + 0.018, { off: 0.0022, th: 0.003, nu: 36, nv: 2 }), 'accent')),
     form('Roll neck', loft(egg({ y: 0.283, h: 0.034, x: 0.098, z: 0.086, v: 3 }), 28, 10), 'top'),
-    arms(DOWN, DOWN_R, 'top', { skin: WHITE, cuff: 'accent', thumb: false }),
+    arms(DOWN, DOWN_R, 'top', { skin: DOWNY, cuff: 'accent', thumb: false, paw: 0.007 }),
   ], [
-    form('Head', loft(s, 36, 20), 'skin'),
-    form('Ginger patch', join(spot(s, 0.72, 0.563, 0.6, 0.042), spot(s, 2.6, 0.5, 0.5, 0.08)), 'hair'),
-    form('Dark patch', join(spot(s, -0.8, 0.566, 0.52, 0.038), spot(s, -2.3, 0.42, 0.45, 0.07)), 0x4a3f45),
+    form('Head', loft(s, 36, 20), 'skin', coat('skin', 0.013, {
+      flow: [0, 0.43, 0.17],
+      marks: [mark(s, 0.72, 0.568, 0.6, 0.05, 'hair'), mark(s, 2.6, 0.5, 0.5, 0.08, 'hair'), mark(s, -0.8, 0.57, 0.52, 0.045, 0x4a3f45), mark(s, -2.3, 0.42, 0.45, 0.07, 0x4a3f45), mark(s, 1.3, 0.38, 0.35, 0.05, 'skin', 2.1), mark(s, -1.3, 0.38, 0.35, 0.05, 'skin', 2.1)],
+      trims: clip(s, [[0.077, 0.462, 0.036, 0.22], [0.08, 0.53, 0.014, 0.4], [0, 0.415, 0.05, 0.35]]),
+    })),
     both((k) => at(L(k, 'Ear L', 'Ear R'), [k * 0.122, 0.565, -0.005], [-0.05, 0, -k * 0.38], [
-      form('Ear', loft(ear, 22, 12), L(k, 0x4a3f45, 'hair')),
-      form('Ear inside', shell(ear, -1.05, 1.05, 0.0, 0.1, { off: 0.0015, nu: 12, nv: 8 }), 0xf2a3a8),
+      form('Ear', loft(ear, 22, 12), 'hair', coat(L(k, 0x4a3f45, 'hair'), 0.007, { marks: [{ at: [0, 0.035, 0.035], r: [0.047, 0.062, 0.036], color: 0xf2a3a8, len: 0.35 }] })),
     ])),
-    lookers(s, 0.077, 0.462, 0.037, { iris: 0.8, pupil: 0.36, slit: 0.48, lid: 0.36, tilt: 0.12 }),
-    form('Muzzle', loft(m, 26, 12), WHITE),
+    lookers(s, 0.077, 0.462, 0.037, { iris: 0.8, pupil: 0.36, slit: 0.48, lid: 0.36, tilt: 0.12, off: 0.001 }),
+    form('Muzzle', loft(m, 26, 12), WHITE, coat(DOWNY, 0.0042)),
     ball('Nose', 0.0135, 0xe8798a, [0, 0.427, 0.178], [1.2, 0.75, 0.6]),
     mouth(m, 0.404, { w: 0.03, d: 0.012, cat: true, open: [0.018, 0.017] }),
     both((k) => form(L(k, 'Whiskers L', 'Whiskers R'), sided(k, join(...[0.012, 0, -0.013].map((d) => sweep([[0.062, 0.407 + d * 0.5, 0.156], [0.12, 0.41 + d * 1.6, 0.15], [0.185, 0.402 + d * 3, 0.115]], [0.0016, 0.0014, 0.0006], { n: 6 })))), 0x6b5d62)),
-    brows(s, 0.08, 0.53, 0.018, 0.004, 0x4a3f45, -0.1),
+    brows(s, 0.08, 0.53, 0.018, 0.004, 0x4a3f45, -0.1, 0.009),
   ], NECK);
 }
 
@@ -129,24 +138,26 @@ function dog() {
   const m = egg({ y: 0.405, h: 0.055, x: 0.082, z: 0.082, c: 0.115, v: 2.3 });
   const body = trunk([0.125, 0.13, 0.118, 0.092]);
   return character([
-    form('Body', loft(body, 30, 14), 'skin'),
-    form('Bib', spot(body, 0, 0.13, 0.62, 0.105), WHITE),
+    form('Body', loft(body, 30, 14), 'skin', coat('skin', 0.016, { marks: [mark(body, 0, 0.13, 0.62, 0.105, DOWNY, 1.2)], trims: [[0, 0.225, 0.09, 0.07, 0.35], [0, 0.18, 0.1, 0.035, 0.4]] })),
     form('Bandana', loft(egg({ y: 0.27, h: 0.024, x: 0.108, z: 0.094, v: 2.6 }), 28, 8), 'top'),
     form('Bandana point', sheet((a, b) => {
       const w = 0.082 * b + 0.004;
       return [(a * 2 - 1) * w, 0.158 + b * 0.108, 0.106 - 0.012 * b - 0.18 * ((a * 2 - 1) * w) ** 2 * 10];
     }, 10, 8, 0.006, { back: true }), 'top'),
     [[-0.026, 0.236], [0.026, 0.236], [0, 0.205]].map(([x, y], i) => ball(`Dot ${i + 1}`, 0.0075, 'accent', [x, y, 0.1015], [1, 1, 0.45])),
-    arms(DOWN, DOWN_R, 'skin', { skin: WHITE, thumb: false, hand: 0.036 }),
+    arms(DOWN, DOWN_R, 'skin', { skin: DOWNY, thumb: false, hand: 0.036, fur: 0.015 }),
   ], [
-    form('Head', loft(s, 34, 20), 'skin'),
-    form('Eye patch', spot(s, 0.5, 0.492, 0.36, 0.062), 'hair'),
+    // (a floppy crest on top)
+    form('Head', loft(s, 34, 20), 'skin', coat('skin', 0.016, {
+      flow: [0, 0.44, 0.17],
+      marks: [mark(s, 0.5, 0.492, 0.36, 0.062, 'hair'), { at: [0, 0.632, 0.02], r: [0.075, 0.05, 0.085], color: 'skin', len: 2.9 }],
+      trims: clip(s, [[0.066, 0.482, 0.02, 0.24], [0.066, 0.545, 0.016, 0.45], [0, 0.42, 0.055, 0.4]]),
+    })),
     // one ear up and tipping over, one hanging
-    form('Ear L', sweep([[-0.105, 0.585, 0], [-0.165, 0.6, 0.005], [-0.212, 0.545, 0.02], [-0.224, 0.455, 0.03], [-0.214, 0.4, 0.03], [-0.206, 0.374, 0.03]], [0.03, 0.042, 0.052, 0.056, 0.042, 0.003], { flat: 0.42, up: [0, 0, 1] }), 'hair'),
-    form('Ear R', sweep([[0.1, 0.59, 0], [0.148, 0.66, 0], [0.196, 0.685, 0.012], [0.234, 0.645, 0.035], [0.243, 0.61, 0.045], [0.246, 0.59, 0.049]], [0.034, 0.046, 0.048, 0.043, 0.03, 0.003], { flat: 0.42 }), 'hair'),
-    form('Tuft', join(spike([-0.018, 0.62, 0.03], [-0.05, 0.685, 0.05], 0.018), spike([0.004, 0.622, 0.03], [0.006, 0.705, 0.05], 0.02), spike([0.026, 0.62, 0.03], [0.054, 0.675, 0.055], 0.017)), 'skin'),
+    form('Ear L', sweep([[-0.105, 0.585, 0], [-0.165, 0.6, 0.005], [-0.212, 0.545, 0.02], [-0.224, 0.455, 0.03], [-0.214, 0.4, 0.03], [-0.206, 0.374, 0.03]], [0.03, 0.042, 0.052, 0.056, 0.042, 0.003], { flat: 0.42, up: [0, 0, 1] }), 'hair', coat('hair', 0.017)),
+    form('Ear R', sweep([[0.1, 0.59, 0], [0.148, 0.66, 0], [0.196, 0.685, 0.012], [0.234, 0.645, 0.035], [0.243, 0.61, 0.045], [0.246, 0.59, 0.049]], [0.034, 0.046, 0.048, 0.043, 0.03, 0.003], { flat: 0.42 }), 'hair', coat('hair', 0.014)),
     beads(s, 0.066, 0.482, 0.0215),
-    form('Muzzle', loft(m, 28, 14), WHITE),
+    form('Muzzle', loft(m, 28, 14), WHITE, coat(DOWNY, 0.005)),
     ball('Nose', 0.025, 0x2b2226, [0, 0.443, 0.186], [1.2, 0.85, 0.75]),
     ball('Nose shine', 0.006, 0xffffff, [-0.006, 0.452, 0.2025], [1.5, 0.8, 0.4], GLINT),
     mouth(m, 0.402, { w: 0.042, d: 0.016, cat: true, open: [0.026, 0.024], mood: 0.85 }),
@@ -154,7 +165,7 @@ function dog() {
       const u = a * 2 - 1;
       return [0.02 + u * 0.0145 * (1 - (1 - b) ** 4 * 0.6), 0.359 + b * 0.036, 0.1905 + 0.006 * sin(b * PI) - 0.004 * u * u];
     }, 8, 8, 0.006, { back: true }), 0xef7f86),
-    brows(s, 0.066, 0.545, 0.02, 0.0065, 'hair', -0.25),
+    brows(s, 0.066, 0.545, 0.02, 0.0065, 'hair', -0.25, 0.011),
   ], NECK);
 }
 
@@ -165,28 +176,28 @@ function hamster() {
   const body = trunk([0.15, 0.16, 0.142, 0.105], 0.84, 2.1);
   const seed = egg({ y: 0.128, h: 0.056, x: 0.036, z: 0.02, c: 0.158, v: 1.75, pear: 0.3 });
   return character([
-    form('Body', loft(body, 32, 14), 'skin'),
-    form('Tummy', spot(body, 0, 0.12, 0.85, 0.115), WHITE),
+    form('Body', loft(body, 32, 14), 'skin', coat('skin', 0.013, { marks: [mark(body, 0, 0.12, 0.85, 0.115, DOWNY, 0.9)], trims: [[0, 0.128, 0.13, 0.05, 0.3]] })),
     form('Seed', loft(seed, 20, 12), 0x3d3436),
     form('Seed stripes', join(...[-0.5, 0, 0.5].map((u) => shell(seed, u - 0.09, u + 0.09, 0.086, 0.172, { off: 0.0012, th: 0, nu: 3, nv: 10 }))), 0xe9dfcf),
-    arms([[0.09, 0.225, 0.02], [0.142, 0.19, 0.06], [0.125, 0.142, 0.125], [0.066, 0.125, 0.162]], [0.02, 0.036, 0.034, 0.026], 'skin', { skin: 0xf6b9ae, hand: 0.026, thumb: false, end: [-0.014, 0, 0.004] }),
+    arms([[0.09, 0.225, 0.02], [0.142, 0.19, 0.06], [0.125, 0.142, 0.125], [0.066, 0.125, 0.162]], [0.02, 0.036, 0.034, 0.026], 'skin', { skin: 0xf6b9ae, hand: 0.026, thumb: false, fur: 0.01, paw: 0, end: [-0.014, 0, 0.004] }),
   ], [
-    form('Head', loft(s, 36, 20), 'skin'),
-    form('Blaze', join(spot(s, 0, 0.5, 0.17, 0.085, 0.0016)), WHITE),
+    form('Head', loft(s, 36, 20), 'skin', coat('skin', 0.014, {
+      flow: [0, 0.42, 0.17],
+      marks: [mark(s, 0, 0.5, 0.17, 0.085, DOWNY)],
+      trims: clip(s, [[0.08, 0.477, 0.024, 0.26], [0.08, 0.527, 0.011, 0.45], [0, 0.405, 0.036, 0.35]]),
+    })),
     both((k) => at(L(k, 'Ear L', 'Ear R'), [k * 0.118, 0.582, -0.01], [0, k * 0.35, -k * 0.5], [
-      ball('Ear', 0.046, 'hair', [0, 0, 0], [1, 1, 0.42]),
-      ball('Ear inside', 0.031, 0xf6b9ae, [0, -0.002, 0.0125], [1, 1, 0.35]),
+      ball('Ear', 0.046, 'hair', [0, 0, 0], [1, 1, 0.42], coat('hair', 0.007, { marks: [{ at: [0, -0.002, 0.022], r: [0.034, 0.034, 0.02], color: 0xf6b9ae, len: 0.3 }] })),
     ])),
     both((k) => at(L(k, 'Cheek L', 'Cheek R'), [k * 0.112, 0.383, 0.07], [0, 0, 0], [
-      ball('Pouch', 0.084, WHITE, [0, 0, 0], [1.05, 0.86, 0.95]),
-      ball('Blush', 0.024, 'accent', [k * 0.035, 0.018, 0.0705], [1.15, 0.75, 0.3], { r: [-0.2, k * 0.42, 0] }),
+      ball('Pouch', 0.084, WHITE, [0, 0, 0], [1.05, 0.86, 0.95], coat(DOWNY, 0.013, { marks: [{ at: [k * 0.035, 0.016, 0.0705], turn: k * 0.42, r: [0.028, 0.019, 0.05], color: 'accent', len: 0.8 }] })),
     ], { role: L(k, 'cheekL', 'cheekR') })),
     beads(s, 0.08, 0.477, 0.026),
-    form('Muzzle', loft(m, 24, 12), WHITE),
+    form('Muzzle', loft(m, 24, 12), WHITE, coat(DOWNY, 0.0035)),
     ball('Nose', 0.0105, 0xe8798a, [0, 0.42, 0.181], [1.25, 0.8, 0.6]),
     mouth(m, 0.4, { w: 0.022, d: 0.009, t: 0.0022, cat: true, open: [0.015, 0.015] }),
-    both((k) => brick(L(k, 'Tooth L', 'Tooth R'), [0.0082, 0.0145, 0.005], 0.0016, 0xffffff, [k * 0.0045, 0.3875, 0.1845])),
-    brows(s, 0.08, 0.527, 0.012, 0.0045, 'hair', -0.3),
+    both((k) => brick(L(k, 'Tooth L', 'Tooth R'), [0.0082, 0.0145, 0.005], 0.0016, 0xffffff, [k * 0.0045, 0.3865, 0.189])),
+    brows(s, 0.08, 0.527, 0.012, 0.0045, 'hair', -0.3, 0.009),
   ], NECK);
 }
 
@@ -197,7 +208,7 @@ function rabbit() {
   const body = trunk([0.118, 0.125, 0.112, 0.088]);
   const lens = (k) => on(s, k * 0.068, 0.468, 0.024, 0.55);
   return character([
-    neck(0.06),
+    neck(0.06, 0.008),
     form('Shirt', loft(body, 30, 14), WHITE),
     form('Dungarees', loft(surface([[0, 0.123, 0.099, 0, 2.3], [0.06, 0.129, 0.105, 0, 2.3], [0.1, 0.13, 0.106, 0, 2.3], [0.112, 0.124, 0.1, 0, 2.3]]), 30, 6), 'top'),
     form('Bib', shell(body, -0.62, 0.62, 0.095, 0.19, { off: 0.008, nu: 14, nv: 8 }), 'top'),
@@ -208,13 +219,16 @@ function rabbit() {
     // a four-leaf clover
     [0.785, 2.356, 3.927, 5.498].map((a, i) => ball(`Leaf ${i + 1}`, 0.0135, 0x5fae58, [cos(a) * 0.0135, 0.136 + sin(a) * 0.0135, 0.1115], [1, 1, 0.35])),
     form('Stem', sweep([[0.002, 0.13, 0.1125], [0.008, 0.115, 0.1125], [0.018, 0.106, 0.111]], [0.0026, 0.0026, 0.002], { n: 6 }), 0x5fae58),
-    arms(DOWN, [0.018, 0.031, 0.029, 0.026], WHITE, { cuff: 'accent', hand: 0.031 }),
+    arms(DOWN, [0.018, 0.031, 0.029, 0.026], WHITE, { cuff: 'accent', hand: 0.031, thumb: false, paw: 0.007 }),
   ], [
-    form('Head', loft(s, 34, 20), 'skin'),
+    form('Head', loft(s, 34, 20), 'skin', coat('skin', 0.012, {
+      flow: [0, 0.42, 0.16],
+      marks: [mark(s, 0.78, 0.403, 0.17, 0.02, 0xf2a7ae, 0.8), mark(s, -0.78, 0.403, 0.17, 0.02, 0xf2a7ae, 0.8)],
+      trims: clip(s, [[0.068, 0.468, 0.024, 0.26], [0.07, 0.545, 0.013, 0.45], [0, 0.405, 0.04, 0.35]]),
+    })),
     // long ears: one hangs, one stands and folds over
-    form('Ear L', sweep([[-0.07, 0.585, -0.01], [-0.125, 0.63, -0.01], [-0.19, 0.6, 0], [-0.222, 0.5, 0.01], [-0.226, 0.385, 0.02], [-0.222, 0.34, 0.022], [-0.219, 0.312, 0.022]], [0.028, 0.036, 0.042, 0.048, 0.047, 0.035, 0.003], { flat: 0.45 }), 'skin'),
-    form('Ear R', sweep([[0.06, 0.59, -0.01], [0.078, 0.68, -0.012], [0.098, 0.775, 0], [0.142, 0.815, 0.03], [0.186, 0.77, 0.055], [0.2, 0.732, 0.062], [0.206, 0.708, 0.065]], [0.026, 0.036, 0.042, 0.043, 0.04, 0.028, 0.003], { flat: 0.45 }), 'skin'),
-    form('Ear inside R', sweep([[0.064, 0.61, 0.0], [0.08, 0.69, 0.0045], [0.096, 0.755, 0.012]], [0.012, 0.022, 0.014], { flat: 0.3 }), 'hair'),
+    form('Ear L', sweep([[-0.07, 0.585, -0.01], [-0.125, 0.63, -0.01], [-0.19, 0.6, 0], [-0.222, 0.5, 0.01], [-0.226, 0.385, 0.02], [-0.222, 0.34, 0.022], [-0.219, 0.312, 0.022]], [0.028, 0.036, 0.042, 0.048, 0.047, 0.035, 0.003], { flat: 0.45 }), 'skin', coat('skin', 0.011)),
+    form('Ear R', sweep([[0.06, 0.59, -0.01], [0.078, 0.68, -0.012], [0.098, 0.775, 0], [0.142, 0.815, 0.03], [0.186, 0.77, 0.055], [0.2, 0.732, 0.062], [0.206, 0.708, 0.065]], [0.026, 0.036, 0.042, 0.043, 0.04, 0.028, 0.003], { flat: 0.45 }), 'skin', coat('skin', 0.009, { marks: [{ at: [0.078, 0.68, 0.02], turn: 0, r: [0.024, 0.075, 0.022], color: 'hair', len: 0.4 }] })),
     beads(s, 0.068, 0.468, 0.0215),
     both((k) => {
       const { p, r } = lens(k);
@@ -224,13 +238,12 @@ function rabbit() {
       ]);
     }),
     form('Bridge', sweep([[-0.026, 0.474, 0.174], [0, 0.481, 0.18], [0.026, 0.474, 0.174]], [0.0036, 0.0036, 0.0036], { n: 8, up: [0, 1, 0] }), 'accent'),
-    both((k) => form(L(k, 'Temple L', 'Temple R'), sided(k, sweep([[0.114, 0.472, 0.148], [0.149, 0.478, 0.1], [0.162, 0.48, 0.02]], [0.0032, 0.0032, 0.0032], { n: 8, up: [0, 1, 0] })), 'accent')),
-    form('Muzzle', loft(m, 24, 12), WHITE),
+    both((k) => form(L(k, 'Temple L', 'Temple R'), sided(k, sweep([[0.114, 0.472, 0.148], [0.156, 0.478, 0.105], [0.176, 0.48, 0.02]], [0.0032, 0.0032, 0.0032], { n: 8, up: [0, 1, 0] })), 'accent')),
+    form('Muzzle', loft(m, 24, 12), WHITE, coat(DOWNY, 0.0038)),
     ball('Nose', 0.0115, 0xe58a9b, [0, 0.421, 0.166], [1.25, 0.8, 0.6]),
     mouth(m, 0.399, { w: 0.026, d: 0.01, t: 0.0023, cat: true, open: [0.016, 0.017] }),
     brick('Teeth', [0.015, 0.0145, 0.005], 0.002, 0xffffff, [0, 0.386, 0.17]),
-    cheeks(s, 0.118, 0.403, 0.02, 0xf2a7ae),
-    brows(s, 0.07, 0.545, 0.018, 0.0045, 'hair', -0.2),
+    brows(s, 0.07, 0.545, 0.018, 0.0045, 'hair', -0.2, 0.009),
   ], NECK);
 }
 
@@ -241,33 +254,30 @@ function corgi() {
   const body = trunk([0.155, 0.158, 0.14, 0.105], 0.86);
   const ear = leafEar(0.064, 0.17, 0.026, 0.62);
   return character([
-    form('Body', loft(body, 32, 14), 'skin'),
-    neck(0.085),
-    // chest fluff: overlapping tufts
-    form('Chest', spot(body, 0, 0.13, 0.72, 0.125), WHITE),
-    form('Chest fluff', join(...[[-0.05, 0.2], [0.05, 0.2], [0, 0.185], [-0.075, 0.15], [0.075, 0.15], [-0.03, 0.135], [0.03, 0.135], [0, 0.095]].map(([x, y]) => {
-      const p = body.front(x, y);
-      return sweep([[x * 0.8, y + 0.028, p[2] - 0.012], [x, y, p[2] + 0.006], [x * 1.12, y - 0.04, p[2] + 0.01]], [0.02, 0.026, 0.002], { n: 12, flat: 0.55 });
-    })), WHITE),
+    // (a long white ruff on the chest)
+    form('Body', loft(body, 32, 14), 'skin', coat('skin', 0.013, { marks: [mark(body, 0, 0.13, 0.72, 0.125, DOWNY, 2.3)], trims: [[0, 0.262, 0.1, 0.05, 0.3]] })),
+    neck(0.085, 0.012),
     at('Bow tie', [0, 0.262, 0.118], [-0.2, 0, 0], [
       both((k) => form(L(k, 'Loop L', 'Loop R'), sided(k, sweep([[0.004, 0, 0], [0.03, 0, 0.004], [0.058, 0, -0.004]], [0.008, 0.019, 0.026], { flat: 0.45, up: [0, 0, 1] })), 'top')),
       brick('Knot', [0.018, 0.022, 0.018], 0.006, 'accent', [0, 0, 0.006]),
     ]),
-    arms([[0.09, 0.225, 0.01], [0.135, 0.18, 0.03], [0.142, 0.115, 0.05], [0.13, 0.062, 0.062]], [0.022, 0.04, 0.038, 0.034], 'skin', { skin: WHITE, hand: 0.037, thumb: false }),
+    arms([[0.09, 0.225, 0.01], [0.135, 0.18, 0.03], [0.142, 0.115, 0.05], [0.13, 0.062, 0.062]], [0.022, 0.04, 0.038, 0.034], 'skin', { skin: DOWNY, hand: 0.037, thumb: false, fur: 0.012 }),
   ], [
-    form('Head', loft(s, 34, 20), 'skin'),
+    form('Head', loft(s, 34, 20), 'skin', coat('skin', 0.014, {
+      flow: [0, 0.43, 0.18],
+      marks: [mark(s, 0, 0.52, 0.2, 0.08, DOWNY), mark(s, 0, 0.43, 0.42, 0.055, DOWNY)],
+      trims: clip(s, [[0.078, 0.483, 0.02, 0.26], [0.072, 0.532, 0.013, 0.45], [0, 0.42, 0.045, 0.4]]),
+    })),
     both((k) => at(L(k, 'Ear L', 'Ear R'), [k * 0.112, 0.55, -0.01], [-0.05, -k * 0.15, -k * 0.34], [
-      form('Ear', loft(ear, 24, 14), 'skin'),
-      form('Ear inside', shell(ear, -1.05, 1.05, 0.0, 0.142, { off: 0.0015, nu: 12, nv: 10 }), 0xf7c9bd),
+      form('Ear', loft(ear, 24, 14), 'skin', coat('skin', 0.008, { marks: [{ at: [0, 0.065, 0.035], r: [0.046, 0.08, 0.036], color: 0xf7c9bd, len: 0.45 }] })),
     ])),
-    form('Blaze', shell(s, -0.4, 0.4, (u) => 0.4 + 0.06 * abs(u / 0.4) ** 3, (u) => 0.594 - 0.13 * abs(u / 0.4) ** 0.85, { off: 0.0018, th: 0, nu: 28, nv: 10 }), WHITE),
-    both((k) => ball(L(k, 'Cheek L', 'Cheek R'), 0.068, WHITE, [k * 0.118, 0.378, 0.052], [1, 0.75, 1], { role: L(k, 'cheekL', 'cheekR') })),
+    both((k) => ball(L(k, 'Cheek L', 'Cheek R'), 0.068, WHITE, [k * 0.118, 0.378, 0.052], [1, 0.75, 1], { role: L(k, 'cheekL', 'cheekR'), ...coat(DOWNY, 0.018) })),
     beads(s, 0.078, 0.483, 0.022),
-    form('Muzzle', loft(m, 26, 14), WHITE),
+    form('Muzzle', loft(m, 26, 14), WHITE, coat(DOWNY, 0.0045)),
     ball('Nose', 0.02, 0x2b2226, [0, 0.432, 0.182], [1.2, 0.85, 0.75]),
     ball('Nose shine', 0.005, 0xffffff, [-0.005, 0.439, 0.1955], [1.5, 0.8, 0.4], GLINT),
     mouth(m, 0.4, { w: 0.038, d: 0.015, cat: true, open: [0.024, 0.021], mood: 0.9 }),
-    both((k) => { const { p, r } = on(s, k * 0.072, 0.532, 0); return ball(L(k, 'Brow L', 'Brow R'), 0.0125, WHITE, p, [1.2, 0.8, 0.35], { r, role: L(k, 'browL', 'browR') }); }),
+    both((k) => { const { p, r } = on(s, k * 0.072, 0.532, 0.009); return ball(L(k, 'Brow L', 'Brow R'), 0.0125, WHITE, p, [1.2, 0.8, 0.35], { r, role: L(k, 'browL', 'browR') }); }),
   ], NECK);
 }
 
@@ -603,8 +613,7 @@ function bear() {
   const body = trunk([0.155, 0.165, 0.152, 0.115], 0.84);
   let beanie;
   return character([
-    form('Body', loft(body, 32, 14), 'skin'),
-    form('Tummy', spot(body, 0, 0.11, 0.72, 0.105), 'hair'),
+    form('Body', loft(body, 32, 14), 'skin', coat('skin', 0.02, { marks: [mark(body, 0, 0.11, 0.72, 0.105, 'hair', 0.8)], trims: [[0.052, 0.19, 0.125, 0.045, 0.2], [0.05, 0.13, 0.13, 0.035, 0.2]] })),
     // a scarf with a leaf pin
     form('Scarf', loft(egg({ y: 0.268, h: 0.032, x: 0.132, z: 0.116, v: 2.7 }), 32, 10), 'top'),
     form('Scarf tail', sheet((a, b) => [0.052 + (a - 0.5) * 0.052 + (1 - b) * 0.012, 0.118 + b * 0.14, 0.137 - 0.012 * b + 0.004 * sin(b * 7)], 6, 10, 0.012, { back: true }), 'top'),
@@ -613,24 +622,27 @@ function bear() {
       form('Leaf', loft(egg({ y: 0.018, h: 0.026, x: 0.014, z: 0.0045, v: 1.5 }), 16, 10), 0x6fae4e),
       pill('Vein', 0.0014, 0.03, 0x4c8438, [0, 0.016, 0.0046]),
     ]),
-    arms([[0.095, 0.23, 0], [0.152, 0.19, 0.01], [0.178, 0.118, 0.028], [0.168, 0.062, 0.05]], [0.024, 0.048, 0.046, 0.042], 'skin', { hand: 0.044, thumb: false }),
-    both((k) => [-1, 0, 1].map((f) => pill(`Claw ${f + 2} ${L(k, 'L', 'R')}`, 0.0048, 0.01, 'ink', [k * 0.168 + f * 0.0165, 0.018 + abs(f) * 0.004, 0.0905 - abs(f) * 0.004], { r: [0.7, 0, 0] }))),
+    arms([[0.095, 0.23, 0], [0.152, 0.19, 0.01], [0.178, 0.118, 0.028], [0.168, 0.062, 0.05]], [0.024, 0.048, 0.046, 0.042], 'skin', { hand: 0.044, thumb: false, fur: 0.018, paw: 0.01 }),
+    both((k) => [-1, 0, 1].map((f) => pill(`Claw ${f + 2} ${L(k, 'L', 'R')}`, 0.0048, 0.01, 'ink', [k * 0.168 + f * 0.0165, 0.018 + abs(f) * 0.004, 0.097 - abs(f) * 0.004], { r: [0.7, 0, 0] }))),
   ], [
-    form('Head', loft(s, 34, 20), 'skin'),
+    form('Head', loft(s, 34, 20), 'skin', coat('skin', 0.018, {
+      flow: [0, 0.43, 0.18],
+      marks: [mark(s, 0.86, 0.415, 0.16, 0.02, 0xe08a6c, 0.6), mark(s, -0.86, 0.415, 0.16, 0.02, 0xe08a6c, 0.6)],
+      trims: clip(s, [[0.07, 0.476, 0.019, 0.2], [0.072, 0.525, 0.017, 0.4], [0, 0.42, 0.045, 0.4]]),
+    })),
     both((k) => at(L(k, 'Ear L', 'Ear R'), [k * 0.15, 0.558, -0.01], [0, k * 0.2, -k * 0.6], [
-      ball('Ear', 0.05, 'skin', [0, 0.012, 0], [1, 1, 0.55]), ball('Ear inside', 0.032, 'hair', [0, 0.011, 0.0165], [1, 1, 0.4]),
+      ball('Ear', 0.05, 'skin', [0, 0.012, 0], [1, 1, 0.55], coat('skin', 0.012, { marks: [{ at: [0, 0, 0.03], r: [0.034, 0.034, 0.026], color: 'hair', len: 0.5 }] })),
     ])),
     // the beanie: a toadstool cap
     form('Beanie', loft(beanie = surface([[0.558, 0.12, 0.112, 0.0], [0.566, 0.152, 0.142, 0], [0.585, 0.16, 0.15, 0], [0.62, 0.142, 0.134, 0], [0.655, 0.095, 0.09, 0], [0.676, 0.04, 0.038, 0], [0.68, 0.002, 0.002, 0]]), 36, 16), 'accent'),
     form('Beanie rib', loft(surface([[0.545, 0.132, 0.126, 0], [0.55, 0.146, 0.138, 0], [0.57, 0.15, 0.142, 0], [0.578, 0.14, 0.13, 0]]), 36, 6), WHITE),
     form('Beanie dots', join(...[[-0.5, 0.612, 0.022], [0.3, 0.638, 0.019], [1.0, 0.602, 0.021], [-1.25, 0.6, 0.017], [-0.02, 0.598, 0.013], [2.2, 0.618, 0.024], [-2.4, 0.61, 0.021], [3.1, 0.6, 0.015]].map(([u, y, r]) => spot(beanie, u, y, r / 0.135, r * 0.8, 0.0022))), WHITE),
     beads(s, 0.07, 0.476, 0.02),
-    form('Muzzle', loft(m, 26, 14), 'hair'),
+    form('Muzzle', loft(m, 26, 14), 'hair', coat('hair', 0.0055)),
     ball('Nose', 0.023, 0x2b2226, [0, 0.427, 0.18], [1.25, 0.8, 0.7]),
     ball('Nose shine', 0.0055, 0xffffff, [-0.006, 0.434, 0.1935], [1.5, 0.8, 0.4], GLINT),
     mouth(m, 0.393, { w: 0.03, d: 0.013, cat: true, open: [0.022, 0.019] }),
-    brows(s, 0.072, 0.525, 0.02, 0.0072, 'ink', -0.2),
-    cheeks(s, 0.13, 0.415, 0.02, 0xe08a6c),
+    brows(s, 0.072, 0.525, 0.02, 0.0072, 'ink', -0.2, 0.011),
   ], NECK);
 }
 
@@ -724,24 +736,26 @@ function panda() {
   const body = trunk([0.15, 0.158, 0.145, 0.11], 0.84);
   const ring = (y, x, h, c, name) => form(name, loft(surface([[y, x * 0.94, x * 0.94, -0.01], [y + h * 0.1, x, x, -0.01], [y + h * 0.9, x, x, -0.01], [y + h, x * 0.94, x * 0.94, -0.01]]), 36, 6), c);
   return character([
-    neck(0.075),
+    neck(0.075, 0.01),
     // a wrap jacket crossing over the chest
     form('Jacket', loft(body, 32, 14), 'top'),
     form('Lapel', join(stroke(body.front, [[-0.045, 0.1], [0.012, 0.175], [0.054, 0.262]], 0.0125, { off: 0.0055, th: 0.005, n: 24 }), mirror(stroke(body.front, [[0.003, 0.162], [0.03, 0.21], [0.054, 0.262]], 0.0125, { off: 0.004, th: 0.004, n: 20 }))), WHITE),
     form('Sash', shell(body, 0, PI * 2, 0.05, 0.088, { off: 0.005, nu: 36, nv: 4 }), 'accent'),
     brick('Sash knot', [0.034, 0.03, 0.018], 0.008, 'accent', [0.05, 0.069, 0.132], { r: [0, 0.3, 0] }),
     form('Sash ends', join(sweep([[0.048, 0.06, 0.136], [0.04, 0.036, 0.142], [0.036, 0.008, 0.142]], [0.0075, 0.011, 0.0125], { flat: 0.4 }), sweep([[0.056, 0.06, 0.134], [0.066, 0.038, 0.138], [0.07, 0.016, 0.136]], [0.0075, 0.011, 0.0125], { flat: 0.4 })), 'accent'),
-    arms(DOWN, [0.024, 0.043, 0.042, 0.042], 'top', { cuff: WHITE, skin: 'hair', hand: 0.038, thumb: false }),
+    arms(DOWN, [0.024, 0.043, 0.042, 0.042], 'top', { cuff: WHITE, skin: 'hair', hand: 0.038, thumb: false, paw: 0.009 }),
   ], [
-    form('Head', loft(s, 36, 20), 'skin'),
-    both((k) => ball(L(k, 'Ear L', 'Ear R'), 0.05, 'hair', [k * 0.152, 0.563, -0.015], [1, 1, 0.6])),
-    both((k) => { const { p, r } = on(s, k * 0.082, 0.459, -0.0085); return ball(L(k, 'Eye patch L', 'Eye patch R'), 0.045, 'hair', p, [0.82, 1.12, 0.3], { r: [r[0], r[1], k * 0.55] }); }),
+    form('Head', loft(s, 36, 20), 'skin', coat('skin', 0.016, {
+      flow: [0, 0.42, 0.18],
+      marks: [mark(s, 0.52, 0.462, 0.26, 0.043, 'hair', 0.6), mark(s, 0.62, 0.436, 0.2, 0.032, 'hair', 0.7), mark(s, -0.52, 0.462, 0.26, 0.043, 'hair', 0.6), mark(s, -0.62, 0.436, 0.2, 0.032, 'hair', 0.7), mark(s, 0.92, 0.397, 0.14, 0.017, 0xf2a08f, 0.8), mark(s, -0.92, 0.397, 0.14, 0.017, 0xf2a08f, 0.8)],
+      trims: clip(s, [[0.077, 0.466, 0.023, 0.2], [0.075, 0.53, 0.012, 0.45], [0, 0.41, 0.036, 0.35]]),
+    })),
+    both((k) => ball(L(k, 'Ear L', 'Ear R'), 0.05, 'hair', [k * 0.152, 0.563, -0.015], [1, 1, 0.6], coat('hair', 0.012))),
     lookers(s, 0.077, 0.466, 0.0235, { off: 0.0015, iris: 0.72, pupil: 0.42, lid: 0.42, tilt: 0.12, skin: 'hair' }),
-    form('Muzzle', loft(m, 24, 12), 'skin'),
+    form('Muzzle', loft(m, 24, 12), 'skin', coat('skin', 0.004)),
     ball('Nose', 0.0145, 0x2b2226, [0, 0.42, 0.178], [1.3, 0.8, 0.65]),
     mouth(m, 0.398, { w: 0.024, d: 0.01, cat: true, open: [0.017, 0.018] }),
-    cheeks(s, 0.135, 0.4, 0.02, 0xf2a08f),
-    brows(s, 0.075, 0.53, 0.014, 0.005, 'hair', -0.35),
+    brows(s, 0.075, 0.53, 0.014, 0.005, 'hair', -0.35, 0.01),
     // the steamer: basket, woven bands and a lid with a loop
     ring(0.582, 0.108, 0.044, 0xdcb476, 'Steamer basket'),
     [0.588, 0.612].map((y, i) => ring(y, 0.1105, 0.009, 0xb98a4b, `Steamer band ${i + 1}`)),
@@ -753,7 +767,7 @@ function panda() {
 }
 
 export const ORIGINALS = [
-  { id: 'og-cat', name: 'Miso', sub: 'Smug calico cat', palette: { skin: 0xfbf1e2, hair: 0xeb9a4c, top: 0x2f8f8a, accent: 0xf4d58d, eye: 0x9fc24a, ink: 0x4a3f45 }, blueprint: cat },
+  { id: 'og-cat', name: 'Miso', sub: 'Smug calico cat', palette: { skin: 0xeee3d3, hair: 0xeb9a4c, top: 0x2f8f8a, accent: 0xf4d58d, eye: 0x9fc24a, ink: 0x4a3f45 }, blueprint: cat },
   { id: 'og-dog', name: 'Biscuit', sub: 'Scruffy pup', palette: { skin: 0xe3b27a, hair: 0x7a4a30, top: 0xd8453e, accent: 0xfaf0dc, eye: 0x2a1c1a, ink: 0x4a2c20 }, blueprint: dog },
   { id: 'og-hamster', name: 'Nugget', sub: 'Hamster with full cheeks', palette: { skin: 0xf0ad5a, hair: 0xc97b34, top: 0xfaf7f2, accent: 0xf59a8c, eye: 0x241a1c, ink: 0x6a3d1c }, blueprint: hamster },
   { id: 'og-rabbit', name: 'Clover', sub: 'Lop-eared gardener rabbit', palette: { skin: 0xb9b2cf, hair: 0x8f84b0, top: 0x4b6fa8, accent: 0xe9b04a, eye: 0x2a2438, ink: 0x4d4468 }, blueprint: rabbit },
@@ -768,5 +782,5 @@ export const ORIGINALS = [
   { id: 'og-bear', name: 'Bramble', sub: 'Bear in a toadstool beanie', palette: { skin: 0x8a5a3c, hair: 0xe2bd92, top: 0x4d7f5a, accent: 0xd8463c, eye: 0x1f1614, ink: 0x4a2c1c }, blueprint: bear },
   { id: 'og-monster', name: 'Grumble', sub: 'Shaggy monster', palette: { skin: 0xc94f78, hair: 0x5a2a5e, top: 0xf6cfa8, accent: 0xf3e3c3, eye: 0x4fae8c, ink: 0x3f1c3a }, blueprint: monster },
   { id: 'og-peep', name: 'Peep', sub: 'One-eyed tentacle blob', palette: { skin: 0x9a7be0, hair: 0x7657c4, top: 0xf6c6dc, accent: 0x8ff0c8, eye: 0x27a58c, ink: 0x3d2a72 }, blueprint: oneEye },
-  { id: 'og-panda', name: 'Dumpling', sub: 'Sleepy panda in a steamer hat', palette: { skin: 0xfaf6ee, hair: 0x2f2d33, top: 0x4f9a78, accent: 0xd8483e, eye: 0x6b4630, ink: 0x2f2d33 }, blueprint: panda },
+  { id: 'og-panda', name: 'Dumpling', sub: 'Sleepy panda in a steamer hat', palette: { skin: 0xe9e4da, hair: 0x2f2d33, top: 0x4f9a78, accent: 0xd8483e, eye: 0x6b4630, ink: 0x2f2d33 }, blueprint: panda },
 ];

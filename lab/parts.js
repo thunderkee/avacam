@@ -11,6 +11,13 @@ export const block = (shape, size, color, p, { r = [0, 0, 0], s = [1, 1, 1], mat
 export const ball = (name, r, color, p, s = [1, 1, 1], extra = {}) => block('sphere', { radius: r, widthSegments: 24, heightSegments: 16 }, color, p, { name, s, ...extra });
 export const pill = (name, r, h, color, p, extra = {}) => block('capsule', { radius: r, height: h, capSegments: 6, radialSegments: 14 }, color, p, { name, ...extra });
 export const brick = (name, [w, h, d], radius, color, p, extra = {}) => block('rbox', { width: w, height: h, depth: d, segments: 3, radius }, color, p, { name, ...extra });
+/** a fur coat's markings, clipped spots and nose point, measured from a new origin */
+const moveFur = (m, c) => {
+  const by = (p) => p.map((x, i) => (i < 3 ? r4(x - c[i]) : x));
+  return m.kind === 'fur' ? { ...m, ...(m.marks && { marks: m.marks.map((k) => ({ ...k, at: by(k.at) })) }), ...(m.trims && { trims: m.trims.map(by) }), ...(m.flow && { flow: by(m.flow) }) } : m;
+};
+/** fur for a block (fur.js): give it as a block's extra. Places are in the same space as the shape */
+export const coat = (color, length, o = {}) => ({ mat: { kind: 'fur', color, length, ...o } });
 /** a generated mesh, its block centred on the shape so the gizmo sits in the middle of it */
 export function form(name, d, color, extra = {}) {
   const lo = [1e9, 1e9, 1e9];
@@ -20,7 +27,7 @@ export function form(name, d, color, extra = {}) {
     hi[i % 3] = Math.max(hi[i % 3], x);
   });
   const c = lo.map((x, i) => r4((x + hi[i]) / 2));
-  return block('mesh', { bevel: 0, smooth: 1 }, color, c, { name, mesh: { v: d.v.map((x, i) => r4(x - c[i % 3])), f: d.f }, ...extra });
+  return block('mesh', { bevel: 0, smooth: 1 }, color, c, { name, mesh: { v: d.v.map((x, i) => r4(x - c[i % 3])), f: d.f }, ...extra, ...(extra.mat ? { mat: moveFur(extra.mat, c) } : {}) });
 }
 /** a group at p whose children were placed from the waist */
 export const put = (name, p, children, extra = {}) => ({

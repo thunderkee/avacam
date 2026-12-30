@@ -1583,15 +1583,30 @@ function renderForm() {
       ['lambert', 'Soft (skin, cloth)'],
       ['phong', 'Glossy (vinyl, eyes)'],
       ['basic', 'Glow (unlit)'],
+      ['fur', 'Fur (real strands)'],
     ])
       finish.add(new Option(label, k, false, kinds.size === 1 && first.kind === k));
     finish.addEventListener('change', () => {
       if (finish.value === 'mixed') return;
       pushUndo();
       for (const m of mats) m.kind = finish.value;
-      designChanged();
+      designChanged(true);
     });
     row2('Finish', finish);
+    if (mats.every((m) => m.kind === 'fur')) {
+      const length = document.createElement('input');
+      length.type = 'range';
+      length.min = '0.002';
+      length.max = '0.04';
+      length.step = '0.001';
+      length.value = String(first.length ?? 0.012);
+      length.addEventListener('input', () => {
+        pushUndo(key + '-fur');
+        for (const m of mats) m.length = parseFloat(length.value);
+        designChanged();
+      });
+      row2('Fur length', length);
+    }
 
     const opacity = document.createElement('input');
     opacity.type = 'range';

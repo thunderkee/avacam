@@ -3,10 +3,12 @@
 // the same block format, so designs move between the two.
 //
 // Block: { shape, name?, size?, mat?: { kind, color, opacity?, double? }, p, r, s, role?, mesh?, children? }
+// A mat of kind 'fur' also takes a length and markings, see fur.js.
 // A colour is a palette slot name ('skin', 'hair', ...) or a fixed 0xRRGGBB number.
 // A 'model' block is an imported character mesh ({ shape: 'model', src }), see models.js.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { furGeometry, furMaterial, isFur } from './fur.js';
 import { meshGeometry } from './meshkit.js';
 import { modelData } from './models.js';
 
@@ -50,7 +52,10 @@ function bevelledTube(rt, rb, h, sides, bevel, segs) {
   return new THREE.LatheGeometry(pts, Math.max(3, Math.round(sides)));
 }
 
-export function blockGeometry(b) {
+/** a block's shape, ready for its finish (fur draws it in layers) */
+export const blockGeometry = (b) => (isFur(b.mat) ? furGeometry(shapeGeometry(b), b.mat) : shapeGeometry(b));
+
+function shapeGeometry(b) {
   const g = { ...(b.shape === 'group' ? {} : DEFAULT_SIZE[b.shape]), ...(b.size ?? {}) };
   switch (b.shape) {
     case 'rbox':
@@ -86,7 +91,12 @@ export function resolveColor(c, palette) {
  */
 export function buildModel(bp, palette) {
   const cache = new Map();
-  const material = (m) => {
+  const material = (m, scale) => {
+    if (isFur(m)) {
+      const key = JSON.stringify([m, scale]);
+      if (!cache.has(key)) cache.set(key, furMaterial(m, scale, (c) => resolveColor(c, palette)));
+      return cache.get(key);
+    }
     const spec = m ?? { kind: 'lambert', color: 'skin' };
     const color = resolveColor(spec.color, palette);
     const key = `${spec.kind}|${color}|${spec.double ? 1 : 0}|${spec.opacity ?? 1}`;
@@ -122,7 +132,7 @@ export function buildModel(bp, palette) {
       skinned.push(m);
       return m;
     }
-    return new THREE.Mesh(blockGeometry(b), material(b.mat));
+    return new THREE.Mesh(blockGeometry(b), material(b.mat, b.s));
   };
   const make = (b, path) => {
     const o = shell(b);

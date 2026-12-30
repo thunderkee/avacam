@@ -2,7 +2,7 @@
 // Robert, Bunny, Turtle and Frog. Every part is an ordinary block, so it can be edited and recoloured.
 
 import { join, loft, mirror, panel, sheet, shell, stroke, surface, sweep, through } from './shapes.js';
-import { GLINT, INK, L, PI, ball, block, both, brick, character, form, gape, lip, pill, put, sided, splitHead } from './parts.js';
+import { GLINT, INK, L, PI, ball, block, both, brick, character, coat, form, gape, lip, pill, put, sided, splitHead } from './parts.js';
 
 // ---------- Cappy ----------
 function cappy() {
@@ -207,29 +207,32 @@ function bunny() {
   return character([
     form('Trousers', loft(surface([[0, 0.066, 0.05, 0.002], [0.016, 0.067, 0.051, 0.002]]), 28, 2), 'accent'),
     form('Belt', loft(surface([[0.013, 0.069, 0.053, 0.002], [0.017, 0.074, 0.058, 0.002], [0.029, 0.074, 0.058, 0.002], [0.033, 0.069, 0.053, 0.002]]), 28, 6), 0x7a4a8c),
-    form('Waist', loft(surface([[0.03, 0.063, 0.048, 0.002], [0.06, 0.066, 0.05, 0.004], [0.12, 0.085, 0.062, 0.006]]), 28, 6), 'skin'),
+    form('Waist', loft(surface([[0.03, 0.063, 0.048, 0.002], [0.06, 0.066, 0.05, 0.004], [0.12, 0.085, 0.062, 0.006]]), 28, 6), 'skin', coat('skin', 0.008)),
     form('Vest', loft(vest, 36, 18), 'top'),
     form('Vest hem', loft(surface([[0.092, 0.05, 0.04, 0.008, 2.4], [0.1, 0.082, 0.063, 0.008, 2.4], [0.112, 0.096, 0.071, 0.0078, 2.4]]), 36, 4, 0.0035), 0x5a2f68),
     both((s) => [
       form(L(s, 'Vest shoulder L', 'Vest shoulder R'), sided(s, sweep([[0.09, 0.226, -0.006], [0.128, 0.222, -0.006], [0.15, 0.213, -0.005]], [0.043, 0.047, 0.0465], { n: 24, flat: 1 })), 'top'),
       form(L(s, 'Armhole L', 'Armhole R'), sided(s, sweep([[0.148, 0.2137, -0.005], [0.1535, 0.2117, -0.005]], [0.043, 0.041], { n: 24 })), 0x3f2149),
-      form(L(s, 'Arm L', 'Arm R'), sided(s, sweep([[0.132, 0.23, -0.004], [0.156, 0.197, -0.002], [0.178, 0.145, 0.002], [0.19, 0.108, 0.006], [0.2, 0.075, 0.01]], [0.03, 0.034, 0.031, 0.021, 0.02])), 'skin'),
+      form(L(s, 'Arm L', 'Arm R'), sided(s, sweep([[0.132, 0.23, -0.004], [0.156, 0.197, -0.002], [0.178, 0.145, 0.002], [0.19, 0.108, 0.006], [0.2, 0.075, 0.01]], [0.03, 0.034, 0.031, 0.021, 0.02])), 'skin', coat('skin', 0.008)),
       form(L(s, 'Glove L', 'Glove R'), sided(s, sweep([[0.193, 0.1, 0.008], [0.203, 0.07, 0.011], [0.211, 0.044, 0.014], [0.213, 0.036, 0.015]], [0.035, 0.0305, 0.026, 0.022])), 'accent'),
       form(L(s, 'Glove rim L', 'Glove rim R'), sided(s, sweep([[0.1915, 0.1045, 0.008], [0.1935, 0.0985, 0.008]], [0.0355, 0.0358])), 0xd8402a),
       ball(L(s, 'Hand L', 'Hand R'), 0.028, 'accent', [s * 0.217, 0.024, 0.017], [0.9, 1, 1.05]),
       pill(L(s, 'Thumb L', 'Thumb R'), 0.0095, 0.016, 'accent', [s * 0.197, 0.026, 0.034], { r: [0.3, 0, s * 0.5] }),
     ]),
-    form('Neck', loft(surface([[0.255, 0.029, 0.029, 0.002], [0.31, 0.028, 0.028, 0.006]]), 20, 3), 'skin'),
+    form('Neck', loft(surface([[0.255, 0.029, 0.029, 0.002], [0.31, 0.028, 0.028, 0.006]]), 20, 3), 'skin', coat('skin', 0.007)),
   ], [
-    form('Head', loft(skull, 32, 20), 'skin'),
+    form('Head', loft(skull, 32, 20), 'skin', coat('skin', 0.01, {
+      flow: [0, 0.36, 0.11],
+      trims: [...[-1, 1].flatMap((s) => [[s * 0.036, 0.394, 0.088, 0.034, 0.08], [s * 0.05, 0.424, 0.08, 0.02, 0.25]]), [0, 0.4, 0.09, 0.02, 0.3], [0, 0.33, 0.09, 0.03, 0.3]],
+    })),
     both((s) => [
-      form(L(s, 'Ear L', 'Ear R'), sided(s, sheet(ear(1, 0, 0), 8, 18, 0.008, { back: true })), 'skin'),
-      form(L(s, 'Ear inner L', 'Ear inner R'), sided(s, sheet((a, b) => ear(0.72, 0, -0.0042)(a, 0.05 + b * 0.89), 6, 16, 0)), 'hair'),
+      form(L(s, 'Ear L', 'Ear R'), sided(s, sheet(ear(1, 0, 0), 8, 18, 0.008, { back: true })), 'skin', coat('skin', 0.005)),
+      form(L(s, 'Ear inner L', 'Ear inner R'), sided(s, sheet((a, b) => ear(0.72, 0, -0.0065)(a, 0.05 + b * 0.89), 6, 16, 0)), 'hair'),
     ]),
     both(eye),
     both((s) => form(L(s, 'Brow L', 'Brow R'), sided(s, sweep([[0.02, 0.404, 0.1], [0.024, 0.42, 0.0945], [0.042, 0.4275, 0.084], [0.063, 0.42, 0.072]], [0.002, 0.0045, 0.0045, 0.002], { n: 10 })), 'hair', { role: L(s, 'browL', 'browR') })),
-    form('Nose bridge', sweep([[0, 0.352, 0.104], [0, 0.365, 0.106], [0, 0.39, 0.0985], [0, 0.436, 0.066]], [0.006, 0.011, 0.0085, 0.008]), 'skin'),
-    both((s) => ball(L(s, 'Muzzle L', 'Muzzle R'), 0.036, 0xfde6ee, [s * 0.027, 0.338, 0.077], [1.08, 0.72, 0.72], { role: L(s, 'cheekL', 'cheekR') })),
+    form('Nose bridge', sweep([[0, 0.352, 0.104], [0, 0.365, 0.106], [0, 0.39, 0.0985], [0, 0.436, 0.066]], [0.006, 0.011, 0.0085, 0.008]), 'skin', coat('skin', 0.0022)),
+    both((s) => ball(L(s, 'Muzzle L', 'Muzzle R'), 0.036, 0xfde6ee, [s * 0.027, 0.338, 0.077], [1.08, 0.72, 0.72], { role: L(s, 'cheekL', 'cheekR'), ...coat(0xfde6ee, 0.0045) })),
     ball('Nose', 0.0092, 0xe06a90, [0, 0.3565, 0.1115], [1.15, 0.75, 0.7]),
     gape(0.02, 0.016, [0, 0.322, 0.091]),
     lip(0.026, 0.011, 0.0018, 'ink', [0, 0.3345, 0.1055], -0.9, 0.008),

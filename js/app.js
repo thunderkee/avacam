@@ -9,7 +9,7 @@ import { BLURB_CAST, BlurbCharacter } from './blurb-render.js';
 import { TOY_CAST, ToyStage } from './toys3d.js';
 import { blurb3DCast } from './blurb3d.js';
 import { BDA_CAST } from './bda.js';
-import { LAB_CAST } from './lab-cast.js';
+import { LAB_CAST, warmLab } from './lab-cast.js';
 import { VOICE_PRESETS, decode, applyVoice, toWav } from './voice-fx.js';
 import { transcribe, timeToVoice, captionAt, drawCaption, toSrt, languageName } from './captions.js';
 
@@ -128,9 +128,9 @@ function buildCarousel(el) {
     thumb.className = 'thumb';
     thumb.style.backgroundColor = entry.bg;
     const img = document.createElement('img');
-    img.alt = '';
-    if (entry.kind === 'blurb') img.src = charFor(entry).thumbUrl();
-    else toyThumb(entry).then((url) => { img.src = url; });
+    img.alt = ''; img.loading = 'lazy';
+    // 3D characters have ready-made pictures, so opening the app doesn't load any of their models
+    img.src = entry.kind === 'blurb' ? charFor(entry).thumbUrl() : `icons/cast/${entry.id}.webp`;
     thumb.append(img);
     if (entry.kind === 'toy') thumb.append(Object.assign(document.createElement('span'), { className: 'tag', textContent: '3D' }));
     b.append(thumb, Object.assign(document.createElement('span'), { textContent: entry.name }));
@@ -138,37 +138,30 @@ function buildCarousel(el) {
     el.append(b);
   }
 }
-const toyThumbs = new Map();
-async function toyThumb(entry) {
-  if (entry.thumb) return entry.thumb;
-  if (!toyThumbs.has(entry.id)) {
-    if (entry.ready) await entry.ready(); // a model loaded from a file (bdafighter): wait for it
-    const cv = Object.assign(document.createElement('canvas'), { width: 120, height: 213 });
-    const stage = charFor(entry);
-    stage.setCharacter(entry);
-    cv.getContext('2d').drawImage(stage.render(poseAt(idleTracks, 0), 0, 120, 213), 0, 0);
-    // Crop to the head
-    const sq = Object.assign(document.createElement('canvas'), { width: 104, height: 104 });
-    sq.getContext('2d').drawImage(cv, 0, 30, 120, 120, 0, 0, 104, 104);
-    toyThumbs.set(entry.id, sq.toDataURL());
-  }
-  return toyThumbs.get(entry.id);
-}
+let picked = null; // the last one tapped (a slower one still loading gives way to it)
 async function pickCharacter(entry) {
-  state.entry = entry;
-  $('loadingChar').hidden = true;
+  const chip = $('loadingChar');
+  picked = entry;
   document.querySelectorAll('.char-btn').forEach((x) => x.classList.toggle('sel', x.dataset.id === entry.id));
-  if (entry.kind === 'blurb') {
-    const ch = charFor(entry);
-    if (!ch.bitmaps) { $('loadingChar').hidden = false; await ch.load(); $('loadingChar').hidden = true; }
-  } else if (entry.thumb) {
-    // a lab character is built the first time it's picked
-    $('loadingChar').hidden = false;
-    try { await entry.ready(); } finally { if (state.entry === entry) $('loadingChar').hidden = true; }
+  chip.hidden = true;
+  const ch = entry.kind === 'blurb' ? charFor(entry) : null;
+  const wait = ch ? (ch.bitmaps ? null : () => ch.load()) : entry.ready;
+  if (wait) {
+    // The character on screen stays until the new one can be drawn.
+    chip.textContent = 'Loading character…'; chip.hidden = false;
+    try { await wait(); } catch {
+      if (picked === entry) chip.textContent = `Couldn't load ${entry.name}. Check your connection and tap again.`;
+      return;
+    }
+    if (picked !== entry) return;
+    chip.hidden = true;
   }
+  state.entry = entry;
 }
 buildCarousel($('liveChars'));
 pickCharacter(state.entry);
+// Fetch the lab characters' code once the app is up, so picking one is quick.
+if (document.readyState === 'complete') setTimeout(warmLab, 1500); else addEventListener('load', () => setTimeout(warmLab, 1500));
 
 // --------------------------------------------------------------- start / camera
 

@@ -1,6 +1,5 @@
-// The Character Lab's own characters in the camera app. The picker shows ready-made pictures
-// (icons/cast); a character's design and the lab's builder load the first time it's picked. Each is
-// posed by the lab's rig (lab/rig.js), which reads the same numbers as the other 3D characters.
+// The Character Lab's own characters in the camera app. A character's design and the lab's builder load
+// the first time it's picked (its picture in the picker is icons/cast/<id>.webp). Each is posed by the lab's rig (lab/rig.js), which reads the same numbers as the other 3D characters.
 import * as THREE from 'three';
 import { NEAR } from './performance.js';
 
@@ -14,7 +13,7 @@ export const LAB_CAST = [
 ].map(([id, name, bg]) => {
   let rig = null, ready = null;
   const get = () => (rig ||= emptyRig(), ready ||= load(id, rig).catch((e) => { ready = null; throw e; }), rig);
-  return { id, name, bg, kind: 'toy', thumb: `icons/cast/${id}.png`, build: get, ready: () => (get(), ready) };
+  return { id, name, bg, kind: 'toy', build: get, ready: () => (get(), ready) };
 });
 
 function emptyRig() {
@@ -26,9 +25,12 @@ function emptyRig() {
 const BOTTOM = -2.72, TOP = 1.75, WIDE = 2.62;
 const LEAN_AT = 0.1; // leaning in grows a character about this height, near its face
 
+/** the lab's modules (fetched once; a failed fetch can be tried again) */
+const lab = () => Promise.all([import('../lab/bases.js'), import('../lab/blocks.js'), import('../lab/rig.js'), import('../lab/fur.js')]);
+export const warmLab = () => lab().catch(() => {});
+
 async function load(id, rig) {
-  const [{ BASES }, { buildModel }, { applyPose, NEUTRAL }, { furDetail, thinFur }] = await Promise.all([
-    import('../lab/bases.js'), import('../lab/blocks.js'), import('../lab/rig.js'), import('../lab/fur.js')]);
+  const [{ BASES }, { buildModel }, { applyPose, NEUTRAL }, { furDetail, thinFur }] = await lab();
   furDetail.shells = 0.62; // (tracking a face needs the graphics chip too)
   const design = BASES.find((b) => b.id === id);
   const model = buildModel(design.blueprint(), design.palette);

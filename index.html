@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0d0d10">
 <meta name="description" content="AvaCam turns your camera into a live animated character. Record, swap characters and voices, export a vertical video.">
 <title>AvaCam</title>
@@ -15,7 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="AvaCam">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fragment+Mono&display=swap" rel="stylesheet">
+<!-- the font comes in when it's ready: waiting for it left the page white on a slow connection -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fragment+Mono&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root {
     --bg: #0d0d10;
@@ -371,10 +373,19 @@
 <script src="blurb/character-kit.js"></script>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="js/performance.js">
+<link rel="modulepreload" href="js/blurb-render.js">
+<link rel="modulepreload" href="js/toys3d.js">
+<link rel="modulepreload" href="js/blurb3d.js">
+<link rel="modulepreload" href="js/bda.js">
+<link rel="modulepreload" href="js/lab-cast.js">
+<link rel="modulepreload" href="js/voice-fx.js">
+<link rel="modulepreload" href="js/captions.js">
 <script type="module" src="js/app.js"></script>
 <script>
   // Offline support and install: the service worker caches the app and its libraries.

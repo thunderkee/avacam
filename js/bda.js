@@ -29,7 +29,7 @@ export const BDA_CAST = [
   return {
     ...e, kind: 'toy',
     build: () => (rig ||= emptyRig(), ready ||= load(e, rig), rig),
-    ready: () => (rig ||= emptyRig(), ready ||= load(e, rig)),
+    ready: () => (rig ||= emptyRig(), ready ||= load(e, rig).catch((err) => { ready = null; throw err; })), // (a failed download can be tried again)
   };
 });
 

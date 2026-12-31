@@ -877,7 +877,7 @@ export const ORIGINALS = [
   { id: 'og-hamster', name: 'Nugget', sub: 'Hamster with full cheeks', palette: { skin: 0xf0ad5a, hair: 0xc97b34, top: 0xfaf7f2, accent: 0xf59a8c, eye: 0x241a1c, ink: 0x6a3d1c }, blueprint: hamster },
   { id: 'og-rabbit', name: 'Clover', sub: 'Lop-eared gardener rabbit', palette: { skin: 0xb9b2cf, hair: 0x8f84b0, top: 0x4b6fa8, accent: 0xe9b04a, eye: 0x2a2438, ink: 0x4d4468 }, blueprint: rabbit },
   { id: 'og-corgi', name: 'Waffle', sub: 'Corgi in a bow tie', palette: { skin: 0xe8944a, hair: 0xb8662a, top: 0x3a6fc4, accent: 0xf6c945, eye: 0x2a1c1a, ink: 0x5a3218 }, blueprint: corgi },
-  { id: 'og-unicorn', name: 'Sherbet', sub: 'Unicorn with a sorbet mane', palette: { skin: 0xffdfd3, hair: 0xff86ad, top: 0x74d4d6, accent: 0xffc94d, eye: 0x7a5bd6, ink: 0x7a3f6e }, blueprint: unicorn },
+  { id: 'og-unicorn', name: 'Sherbet', sub: 'Unicorn with a sorbet mane', full: true, palette: { skin: 0xffdfd3, hair: 0xff86ad, top: 0x74d4d6, accent: 0xffc94d, eye: 0x7a5bd6, ink: 0x7a3f6e }, blueprint: unicorn },
   { id: 'og-hero', name: 'Zest', sub: 'Citrus superhero', palette: { skin: 0xf0be98, hair: 0xf0662c, top: 0x6b3fa0, accent: 0xffc93c, eye: 0x3b9a5c, ink: 0xa8431a }, blueprint: hero },
   { id: 'og-astronaut', name: 'Orbit', sub: 'Astronaut', palette: { skin: 0xa8694a, hair: 0x32221f, top: 0xf1f3f6, accent: 0xff7a3c, eye: 0x5a3420, ink: 0x2a1a18 }, blueprint: astronaut },
   { id: 'og-pirate', name: 'Captain Brine', sub: 'Pirate with a beard of surf', palette: { skin: 0xd99a72, hair: 0x2c3a55, top: 0x2f5d6b, accent: 0xe8b84a, eye: 0x2f7f95, ink: 0x5f9fb5 }, blueprint: pirate },

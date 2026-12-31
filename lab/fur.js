@@ -11,9 +11,12 @@ import * as THREE from 'three';
 
 const SPACING = 0.0031; // metres between strands
 
+/** shells: a share of the full number of layers, for when there's less power to spare (the camera app) */
+export const furDetail = { shells: 1 };
+
 export const isFur = (m) => m?.kind === 'fur';
 const longest = (m) => (m.length ?? 0.012) * Math.max(1, ...(m.marks ?? []).map((k) => k.len ?? 1));
-const shellsFor = (m) => Math.min(30, Math.max(9, Math.ceil(longest(m) / 0.00085)));
+const shellsFor = (m) => Math.round(Math.min(30, Math.max(9, Math.ceil(longest(m) / 0.00085))) * furDetail.shells);
 
 /** the block's geometry, repeated once per shell */
 export function furGeometry(geo, m) {
@@ -22,6 +25,16 @@ export function furGeometry(geo, m) {
   g.userData = geo.userData;
   geo.dispose();
   return g;
+}
+
+/** drop some of the layers on everything furry under root */
+export function thinFur(root, share) {
+  root.traverse((o) => {
+    const n = o.material?.userData?.shells;
+    if (!n) return;
+    o.geometry.instanceCount = Math.max(5, Math.round(o.geometry.instanceCount * share));
+    n.value = o.geometry.instanceCount;
+  });
 }
 
 /** colorOf(c): a mat colour (palette slot or number) as a number. scale: the block's own scale */
@@ -45,6 +58,7 @@ export function furMaterial(m, scale, colorOf) {
     fTrim: { value: trims.map((t) => new THREE.Vector4(...t.slice(0, 4))) },
     fTrimK: { value: trims.map((t) => t[4] ?? 0.15) },
   };
+  mat.userData.shells = uniforms.fShells;
   mat.customProgramCacheKey = () => `fur-${M}-${T}`;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);

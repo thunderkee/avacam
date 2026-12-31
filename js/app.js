@@ -9,6 +9,7 @@ import { BLURB_CAST, BlurbCharacter } from './blurb-render.js';
 import { TOY_CAST, ToyStage } from './toys3d.js';
 import { blurb3DCast } from './blurb3d.js';
 import { BDA_CAST } from './bda.js';
+import { LAB_CAST } from './lab-cast.js';
 import { VOICE_PRESETS, decode, applyVoice, toWav } from './voice-fx.js';
 import { transcribe, timeToVoice, captionAt, drawCaption, toSrt, languageName } from './captions.js';
 
@@ -19,8 +20,8 @@ const now = () => performance.now() / 1000;
 
 // --------------------------------------------------------------------- cast
 
-// 2D Blurb characters, then their 3D versions, then Puff / Neko / Bolt.
-const CAST = [...BLURB_CAST(), ...blurb3DCast(), ...TOY_CAST, ...BDA_CAST];
+// The Character Lab's characters, the 2D Blurb characters, their 3D versions, Puff / Neko / Bolt, the fighters.
+const CAST = [...LAB_CAST, ...BLURB_CAST(), ...blurb3DCast(), ...TOY_CAST, ...BDA_CAST];
 const blurbChars = new Map(); // id → BlurbCharacter (built lazily)
 let toys = null;              // ToyStage, created on first 3D character
 const charFor = (entry) => {
@@ -139,6 +140,7 @@ function buildCarousel(el) {
 }
 const toyThumbs = new Map();
 async function toyThumb(entry) {
+  if (entry.thumb) return entry.thumb;
   if (!toyThumbs.has(entry.id)) {
     if (entry.ready) await entry.ready(); // a model loaded from a file (bdafighter): wait for it
     const cv = Object.assign(document.createElement('canvas'), { width: 120, height: 213 });
@@ -154,10 +156,15 @@ async function toyThumb(entry) {
 }
 async function pickCharacter(entry) {
   state.entry = entry;
+  $('loadingChar').hidden = true;
   document.querySelectorAll('.char-btn').forEach((x) => x.classList.toggle('sel', x.dataset.id === entry.id));
   if (entry.kind === 'blurb') {
     const ch = charFor(entry);
     if (!ch.bitmaps) { $('loadingChar').hidden = false; await ch.load(); $('loadingChar').hidden = true; }
+  } else if (entry.thumb) {
+    // a lab character is built the first time it's picked
+    $('loadingChar').hidden = false;
+    try { await entry.ready(); } finally { if (state.entry === entry) $('loadingChar').hidden = true; }
   }
 }
 buildCarousel($('liveChars'));

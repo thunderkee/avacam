@@ -239,6 +239,9 @@ export class ToyStage {
     this.camera.lookAt(0, -0.35, 0);
     this.camera.updateProjectionMatrix();
 
+    // Characters from the Character Lab bring their own rig.
+    if (r.pose) { r.pose(p, t); this.renderer.render(this.scene, this.camera); return this.renderer.domElement; }
+
     const soft = (v, m) => m * Math.tanh(v / m);
     // A model built facing away and turned round (r.faceBack) nods and tilts the other way in its own axes.
     const fb = r.faceBack ? -1 : 1;

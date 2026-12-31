@@ -7,7 +7,7 @@ Turn your phone's camera into a live animated character. Talk, and the character
 ## What it does
 
 - **Live:** MediaPipe face and pose tracking in the browser drives the character: expressions, lip sync, head turn and tilt, closeness to the camera, shoulder tilt, arm and hand depth.
-- **Characters:** Blurb's starter cast in 2D (its own rig) and 3D, plus Puff, Neko and Bolt (three.js).
+- **Characters:** Blurb's starter cast in 2D (its own rig) and 3D, plus Puff, Neko and Bolt (three.js), and the Character Lab's 22 characters.
 - **Post:** re-render the take with any character, background, clean-up sliders, trim, and voice effects (chipmunk, deep, robot, alien, monster, radio, echo, pitch).
 - **Export:** 1080×1920 MP4 (or WebM), saved through the share sheet.
 - **Character Lab** (`lab/`): build new waist-up characters on 24 bases, all modelled in code: Adult, Chibi, seventeen originals (`lab/originals.js`) and five after the CC0 100 Avatars (`lab/cast.js`).
